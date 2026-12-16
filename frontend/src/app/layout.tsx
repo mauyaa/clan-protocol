@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 const DESCRIPTION = "Say who gets what. clan pays them all. Every amount can stay private, seen only by the person it's for.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://weep-protocol.vercel.app"),
+  metadataBase: new URL("https://clanprotocol.vercel.app"),
   title: "clan",
   description: DESCRIPTION,
   openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: gratitude, onchain", description: DESCRIPTION },

@@ -25,7 +25,7 @@ export default function Page() {
     >
 
       <Part id="about" title="About clan and these terms">
-        <p>clan is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">clan project</a> (&ldquo;clan&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). These terms cover the website at weep-protocol.vercel.app and the clan smart contracts it uses, together called the service.</p>
+        <p>clan is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">clan project</a> (&ldquo;clan&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;). These terms cover the website at clanprotocol.vercel.app and the clan smart contracts it uses, together called the service.</p>
         <p>By using the service you agree to these terms. If you don&apos;t agree, please don&apos;t use it.</p>
       </Part>
 

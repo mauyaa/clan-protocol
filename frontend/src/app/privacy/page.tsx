@@ -24,7 +24,7 @@ export default function Page() {
     >
 
       <Part id="who" title="Who we are">
-        <p>clan is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">clan project</a> (&ldquo;clan&rdquo;, &ldquo;we&rdquo;). This notice covers the website at weep-protocol.vercel.app and the clan smart contracts it uses. clan runs on Monad testnet with test tokens. See the <Link href="/terms">Terms of use</Link>.</p>
+        <p>clan is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">clan project</a> (&ldquo;clan&rdquo;, &ldquo;we&rdquo;). This notice covers the website at clanprotocol.vercel.app and the clan smart contracts it uses. clan runs on Monad testnet with test tokens. See the <Link href="/terms">Terms of use</Link>.</p>
       </Part>
 
       <Part id="collect" title="What we use, and why">

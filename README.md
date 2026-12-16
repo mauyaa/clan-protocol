@@ -4,9 +4,9 @@
   <p><b>Pay a whole group at once, to the exact cent.</b></p>
   <p>Say who gets what in plain words. Check every amount. Everyone is paid in one Monad transaction, even people who only have an email.</p>
   <p>
-    <a href="https://weep-protocol.vercel.app">Try it live</a> ·
+    <a href="https://clanprotocol.vercel.app">Try it live</a> ·
     <a href="#verify-it-in-two-minutes">Verify it in two minutes</a> ·
-    <a href="https://weep-protocol.vercel.app/how-money-moves">How money moves</a> ·
+    <a href="https://clanprotocol.vercel.app/how-money-moves">How money moves</a> ·
     <a href="#settlement-on-ethereum-sepolia-ens--uniswap">ENS + Uniswap settlement</a> ·
     <a href="https://x.com/WeepProtocol">@WeepProtocol on X</a>
   </p>
@@ -78,7 +78,7 @@ On testnet the fee is paid in test dollars.
 
 ## Verify it in two minutes
 
-1. **Open the live app.** Go to [weep-protocol.vercel.app](https://weep-protocol.vercel.app), choose **Get started**, keep **Individual**, and open **Send**.
+1. **Open the live app.** Go to [clanprotocol.vercel.app](https://clanprotocol.vercel.app), choose **Get started**, keep **Individual**, and open **Send**.
 2. **Describe a payment.** Paste `$100 split equally between ama@example.com, kai@example.com and sam@example.com` and press the arrow button. clan shows $33.34, $33.33 and $33.33, notes that one person gets 1¢ more so it's exact, and shows the $0.30 clan fee on top.
 3. **Send it.** Sign in with any email. clan covers the network fee and adds test dollars if you're short, then pays all three in one transaction and shows the receipt, with the fee read back from Monad. If you connect your own wallet instead, it needs a little test MON from the [Monad faucet](https://faucet.monad.xyz).
 4. **Check the chain.** Open the receipt link, or inspect our own run: [a $100.00 payment to three people, plus the $0.30 fee](https://testnet.monadexplorer.com/tx/0x6f4558cbc4837385f5d5b198cdf2059d571d223fb382d014ab9159786b71b3c0). The explorer shows $33.34, $33.33 and $33.33 arriving, and $0.30 going to clan.
@@ -152,7 +152,7 @@ ENSIP-25, 26, 28 and 31 are **Draft** proposals; clan follows their published te
 |---|---|
 | WeepPay: one payment to many people, 0.3% fee on top | [`0xFf1AeA63B6d86F123814CBA016b232d8C4439879`](https://sepolia.etherscan.io/address/0xFf1AeA63B6d86F123814CBA016b232d8C4439879) |
 | WeepPools: a tip pool for every business, 0.5% fee on tips | [`0x04f210443a44F485DA4862fe20b34A2EBF5D3Ac6`](https://sepolia.etherscan.io/address/0x04f210443a44F485DA4862fe20b34A2EBF5D3Ac6) |
-| Settlement agent: [`weepprotocol.eth`](https://sepolia.app.ens.domains/weepprotocol.eth), ERC-8004 agent #11976, records live at [/agent](https://weep-protocol.vercel.app/agent) | [registration](https://sepolia.etherscan.io/tx/0x283176e01a39da16a1e353eeb8365d42d4194febd175a78520320a534fa44d49) · [records](https://sepolia.etherscan.io/tx/0x65021a3ec78dc3c7ef244ce54335dc6631ee3a14e99bcb001cea928452897e7f) |
+| Settlement agent: [`weepprotocol.eth`](https://sepolia.app.ens.domains/weepprotocol.eth), ERC-8004 agent #11976, records live at [/agent](https://clanprotocol.vercel.app/agent) | [registration](https://sepolia.etherscan.io/tx/0x283176e01a39da16a1e353eeb8365d42d4194febd175a78520320a534fa44d49) · [records](https://sepolia.etherscan.io/tx/0x65021a3ec78dc3c7ef244ce54335dc6631ee3a14e99bcb001cea928452897e7f) |
 
 **External contracts on Sepolia (11155111)**
 
@@ -283,8 +283,8 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 | Document | For |
 |---|---|
-| [How money moves](https://weep-protocol.vercel.app/how-money-moves) | Anyone: where money goes, the fee, what the code guarantees, what the AI does |
-| [Terms of use](https://weep-protocol.vercel.app/terms) · [Privacy notice](https://weep-protocol.vercel.app/privacy) | Anyone using the service |
+| [How money moves](https://clanprotocol.vercel.app/how-money-moves) | Anyone: where money goes, the fee, what the code guarantees, what the AI does |
+| [Terms of use](https://clanprotocol.vercel.app/terms) · [Privacy notice](https://clanprotocol.vercel.app/privacy) | Anyone using the service |
 | [docs/architecture.md](docs/architecture.md) | Builders and reviewers: system, flows, trust boundaries, decisions |
 | [docs/api.md](docs/api.md) | Developers: the server routes, with examples |
 | [docs/payment-flow.md](docs/payment-flow.md) | Everyone: one Sepolia payout end to end, every check and what happens when something stops |
@@ -311,4 +311,4 @@ AI coding assistants were used during development; all code was reviewed and tes
 
 ## License
 
-[MIT](LICENSE). The license covers the code. Using the hosted service is covered by the [Terms of use](https://weep-protocol.vercel.app/terms).
+[MIT](LICENSE). The license covers the code. Using the hosted service is covered by the [Terms of use](https://clanprotocol.vercel.app/terms).
