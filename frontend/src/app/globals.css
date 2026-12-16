@@ -592,91 +592,87 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
    The line and the proof side by side from 1024px; stacked on phones and tablets. Everything fits the screen. */
 .hero { display: flex; min-height: calc(100dvh - var(--header) - env(safe-area-inset-top, 0px)); }
 .hero-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* Centred on the screen's middle: the scene, the line, the sentence, the one way in. */
 .land {
-  flex: 1; display: grid; align-content: center; justify-items: start; gap: var(--space-8);
-  padding-block: var(--space-4) var(--space-6);
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding-block: var(--space-4) var(--space-8);
 }
-.land-copy { display: flex; flex-direction: column; align-items: flex-start; max-width: 560px; }
-.land-title { display: flex; flex-direction: column; font-size: 38px; line-height: 42px; font-weight: 600; letter-spacing: -0.035em; }
+/* The scene is drawn at 440 × 200 and scaled by --k, so every size keeps the same proportions. */
+.land-scene { --k: .76; width: calc(440px * var(--k)); height: calc(200px * var(--k)); margin-bottom: var(--space-5); }
+.scene { position: relative; width: 440px; height: 200px; transform: scale(var(--k)); transform-origin: 0 0; perspective: 900px; }
+.scene-shadow { position: absolute; bottom: 6px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); }
+.obj { position: absolute; transform-style: preserve-3d; animation: obj-float 4.6s ease-in-out infinite; }
+.obj-tilt, .coin-spin, .person-hop, .blk, .coin { transform-style: preserve-3d; }
+.obj-wallet { left: 40px; top: 58px; }
+.obj-coin { left: 158px; top: 22px; animation-delay: -1.5s; }
+.obj-person { left: 316px; top: 52px; animation-delay: -3s; }
+@keyframes obj-float { 50% { translate: 0 -5px; } }
+.blk { position: relative; }
+.blk-layer, .blk-face { position: absolute; inset: 0; }
+.blk-face { overflow: hidden; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .08); display: grid; place-items: center; }
+.wallet-flap { position: absolute; right: 0; top: 0; width: 50px; height: 44px; border-radius: 0 16px 0 14px; background: #ff6a26; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .3); }
+/* A lime note peeking out of the wallet: there is money in it */
+.wallet-note { position: absolute; left: 14px; top: -16px; width: 56px; height: 34px; border-radius: 6px; transform: translateZ(-8px) rotateZ(-6deg); background: linear-gradient(180deg, #e6ff8a, #c7ea4f); box-shadow: inset 0 0 0 3px rgba(52, 70, 8, .28); }
+.wallet-clasp { position: absolute; left: 14px; top: 15px; width: 12px; height: 12px; border-radius: 50%; background: #5a1a05; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .25); }
+.person-smile { display: block; }
+.coin { position: relative; }
+.coin-ridge { position: absolute; left: 50%; top: 50%; }
+.coin-face {
+  position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; display: grid; place-items: center;
+  background: radial-gradient(70% 70% at 34% 28%, #ecff9e, #d2f05d 62%, #c3e44a);
+  box-shadow: inset 0 0 0 13px transparent, inset 0 0 0 16px rgba(52, 70, 8, .5), inset 0 2px 0 rgba(255, 255, 255, .6);
+}
+.coin-face b { font-size: 58px; line-height: 1; font-weight: 700; letter-spacing: -0.05em; color: #26340a; translate: 0 -3px; }
+.coin-spin { animation: coin-spin 7s linear infinite; }
+@keyframes coin-spin { to { transform: rotateY(360deg); } }
+.person-hop { animation: person-hop 3.4s ease-out infinite; }
+@keyframes person-hop { 0%, 40%, 50%, 60%, 70%, 100% { translate: 0 0; } 44% { translate: 0 -6px; } 54% { translate: 0 -5px; } 64% { translate: 0 -4px; } }
+.flyer {
+  position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(70% 70% at 34% 28%, #ecff9e, #d2f05d 62%, #c3e44a);
+  box-shadow: 0 3px 0 #5f7d12, 0 0 14px rgba(215, 243, 107, .25), inset 0 0 0 3px transparent, inset 0 0 0 5px rgba(52, 70, 8, .4);
+}
+@media (prefers-reduced-motion: reduce) { .obj, .coin-spin, .person-hop { animation: none; } }
+.land-title { display: flex; flex-direction: column; align-items: center; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.035em; }
 .land-say { margin-top: var(--space-4); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 .land-say-2 { color: var(--text-muted); }
-.land-sub { margin-top: var(--space-4); max-width: 40ch; font-size: 16px; line-height: 24px; color: var(--text-secondary); text-wrap: pretty; }
-.land-cta { margin-top: var(--space-6); min-width: 160px; }
-
-/* The example card: a sentence in, exact shares out. The whole card opens Send. */
-.land-demo-link { display: block; width: 100%; max-width: 440px; border-radius: var(--radius-4); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.land-demo-link:focus-visible { outline: 2px solid var(--pay-lime); outline-offset: 4px; }
-.land-demo { gap: var(--space-3); padding: var(--space-4); transition: border-color var(--motion-medium-2) var(--ease-standard), translate var(--motion-medium-2) var(--ease-standard); }
-@media (hover: hover) { .land-demo-link:hover .land-demo { border-color: #3a3a3f; translate: 0 -2px; } .land-demo-link:hover .land-try { color: var(--text-primary); } }
-.land-demo-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-muted); }
-.land-demo-state { display: inline-flex; align-items: center; gap: 6px; }
-.land-demo-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .6; }
-.land-demo-state.is-reading { color: var(--text-secondary); }
-.land-demo-state.is-reading::before { animation: chip-pulse 0.9s ease-in-out infinite; }
-.land-demo-state.is-ready { color: var(--pay-lime); }
-.land-demo-state.is-ready::before { opacity: 1; }
-/* The sentence: the full text sits invisibly underneath so the box never changes height while it types. */
-.land-said { position: relative; margin: 0; padding: var(--space-3); border-radius: var(--radius-3); background: var(--pay-well); box-shadow: inset 0 0 0 1px var(--pay-well-line);
-  font-size: 15px; line-height: 22px; color: var(--text-primary); text-wrap: pretty; }
-.land-said-ghost { visibility: hidden; }
-.land-said-live { position: absolute; inset: var(--space-3); }
-.land-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: var(--pay-lime); animation: caret 1s steps(1) infinite; }
-@keyframes caret { 50% { opacity: 0; } }
-.land-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.land-row { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--space-3); min-height: 48px; }
-.land-row + .land-row { border-top: 1px solid var(--pay-line-soft); }
-.land-row-who, .land-row-amount { display: flex; flex-direction: column; min-width: 0; }
-.land-row-name { font-size: 14px; line-height: 18px; font-weight: 600; }
-.land-row-reach { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; line-height: 16px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.land-row-amount { align-items: flex-end; }
-.land-row-amount b { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 14px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.land-row-amount span { font-size: 11px; line-height: 16px; color: var(--text-muted); }
-.land-demo-foot { display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--pay-line-soft); font-size: 13px; line-height: 18px; }
-.land-adds { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--pay-lime); font-variant-numeric: tabular-nums; }
-.land-try { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--text-secondary); transition: color var(--motion-fast-2) var(--ease-standard); }
+.land-sub { margin-top: var(--space-3); max-width: 36ch; font-size: 16px; line-height: 24px; color: var(--text-secondary); text-wrap: balance; }
+.land-cta { margin-top: var(--space-8); min-width: 180px; }
 
 @media (min-width: 600px) {
-  .land-title { font-size: 52px; line-height: 56px; }
+  .land-title { font-size: 56px; line-height: 60px; }
   .land-say { font-size: 26px; line-height: 32px; }
   .land-sub { font-size: 18px; line-height: 28px; }
+  .land-scene { --k: 1; margin-bottom: var(--space-6); }
 }
-/* Laptops and up: the line on the left, the proof on the right, both centred on the screen's middle. */
 @media (min-width: 1024px) {
-  .land { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: center; column-gap: var(--space-12); max-width: 1240px; }
   .land-line { white-space: nowrap; }
-  .land-title { font-size: 64px; line-height: 68px; }
-  .land-demo-link { justify-self: end; }
+  .land-title { font-size: 72px; line-height: 76px; }
+  .land-scene { --k: 1.08; }
 }
 /* Phones: the screen is the page, so the landing also uses the empty lane above the footer. */
+@media (max-width: 359px) { .land-scene { --k: .66; } }
 @media (max-width: 599px) {
-  .land { gap: var(--space-4); padding-block: var(--space-2) var(--space-4); margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); }
-  .land-row { min-height: 40px; }
+  .land { padding-block: var(--space-2) var(--space-6); margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); }
 }
-/* Shorter phones: tighter type, and each row on one line (who and how much; every row stays, so it still adds up). */
-@media (max-width: 599px) and (max-height: 760px) {
-  .land-title { font-size: 30px; line-height: 34px; }
-  .land-say { margin-top: var(--space-2); font-size: 18px; line-height: 24px; }
-  .land-sub { margin-top: var(--space-2); font-size: 14px; line-height: 20px; }
-  .land-cta { margin-top: var(--space-3); }
-  .land { gap: var(--space-3); padding-block: 0 var(--space-3); }
-  .land-said { font-size: 14px; line-height: 20px; padding: var(--space-2) var(--space-3); }
-  .land-said-live { inset: var(--space-2) var(--space-3); }
-  .land-demo { gap: var(--space-2); padding: var(--space-3); }
-  .land-row { grid-template-columns: 24px 1fr auto; min-height: 30px; gap: var(--space-2); }
-  .land-row .c-avatar { width: 24px !important; height: 24px !important; }
-  .land-row-reach, .land-row-amount span { display: none; }
-  .land-demo-foot { padding-top: var(--space-2); }
+@media (max-width: 599px) and (max-height: 700px) {
+  .land-scene { --k: .64; margin-bottom: var(--space-3); }
+  .land-title { font-size: 32px; line-height: 36px; }
+  .land-say { margin-top: var(--space-3); font-size: 18px; line-height: 24px; }
+  .land-sub { font-size: 14px; line-height: 20px; }
+  .land-cta { margin-top: var(--space-5); }
 }
 @media (max-width: 599px) and (max-height: 600px) {
-  .land-title { font-size: 26px; line-height: 30px; }
-  .land-say { font-size: 15px; line-height: 20px; letter-spacing: -0.01em; }
-  .land-sub { font-size: 13px; line-height: 18px; }
-  .land-demo-head { display: none; }
-  .land-row { min-height: 24px; }
-  .land { padding-bottom: 0; }
-  .land-said { font-size: 13px; line-height: 18px; }
+  .land-scene { --k: .52; margin-bottom: var(--space-2); }
+  .land-title { font-size: 28px; line-height: 32px; }
+  .land-say { font-size: 16px; line-height: 22px; }
+  .land-cta { margin-top: var(--space-4); }
 }
-@media (prefers-reduced-motion: reduce) { .land-caret, .land-demo-state.is-reading::before { animation: none; } .land-demo { transition: none; } }
+/* Laptops with short screens */
+@media (min-width: 600px) and (max-height: 760px) {
+  .land-scene { --k: .84; margin-bottom: var(--space-4); }
+  .land-cta { margin-top: var(--space-6); }
+}
 
 /* Scene two: the ways in, one card in the private pay style. */
 .ways { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; padding-block: var(--space-6) var(--space-8); }

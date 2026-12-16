@@ -1,111 +1,121 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import Kinetic from "./Kinetic";
-import { Avatar } from "./confidential/ui";
-import { assignProfiles } from "./profiles";
-import "./confidential/confidential.css";
-
-const EASE = [0.2, 0.8, 0.2, 1] as const;
 
 /**
- * The landing, on one screen: what clan does in a line, and the proof beside it. A payment written in plain words
- * becomes exact shares: clan reads the words, the page does the arithmetic (to the cent, always adding up), and
- * nothing moves until you approve. The example is the real Send screen's job, so pressing it opens Send.
+ * The landing, on one screen and centred: a small scene of money moving, then what clan does in a line.
+ * Below it, the one sentence on privacy and the one way in.
  */
 export default function Landing() {
   return (
     <div className="page land">
-      <div className="land-copy">
-        <h1 className="land-title"><span className="land-line"><Kinetic text="Gratitude, onchain." /></span></h1>
-        <p className="land-say rise" style={{ ["--d" as string]: "360ms" }}>
-          <span>Say who gets what.</span> <span className="land-say-2">clan pays them all.</span>
-        </p>
-        <p className="land-sub rise" style={{ ["--d" as string]: "520ms" }}>
-          Every amount can stay private, seen only by the person it&apos;s for.
-        </p>
-        <Link href="/start" className="btn-connect land-cta rise" style={{ ["--d" as string]: "640ms" }}>Get started</Link>
-      </div>
-      <Example />
+      <Transfer />
+      <h1 className="land-title"><span className="land-line"><Kinetic text="Gratitude, onchain." /></span></h1>
+      <p className="land-say rise" style={{ ["--d" as string]: "360ms" }}>
+        <span>Say who gets what.</span> <span className="land-say-2">clan pays them all.</span>
+      </p>
+      <p className="land-sub rise" style={{ ["--d" as string]: "520ms" }}>
+        Every amount can stay private, seen only by the person it&apos;s for.
+      </p>
+      <Link href="/start" className="btn-connect land-cta rise" style={{ ["--d" as string]: "640ms" }}>Get started</Link>
     </div>
   );
 }
 
-/* ── The example: words in, exact shares out ─────────────────────────────────── */
+/* ── The scene: a wallet sends, the clan coin turns, a happy person receives ────────
+   Built in CSS 3D (no images): solid, rounded blocks and a real coin with a ridged edge, lit from the top left. */
 
-const SAID = "$120 for dinner. Ama gets $40, split the rest between Kai, Sam and Lee.";
-const ROWS = [
-  { name: "Ama", reach: "ama.eth", how: "Fixed", cents: 4000, address: "0x4a6d000000000000000000000000000000000001" },
-  { name: "Kai", reach: "0x7A3f…91C2", how: "Equal share", cents: 2667, address: "0x4b1e000000000000000000000000000000000002" },
-  { name: "Sam", reach: "sam@fern.studio", how: "Equal share", cents: 2667, address: "0x4c5a000000000000000000000000000000000003" },
-  { name: "Lee", reach: "lee.eth", how: "Equal share", cents: 2666, address: "0x4d1e000000000000000000000000000000000004" },
-]; // $80 left after Ama, in three: 26.67 + 26.67 + 26.66, so it adds up to $120.00 exactly
-const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
-type Beat = "typing" | "reading" | "ready";
+const CYCLE = 3.4;                        // seconds for one round of three coins
+const HOP = 1.35;                         // seconds for one coin to cross
+const GAP = 0.3;                          // between coins
+const X = [92, 156, 209, 262, 330];       // the arc in scene space (440 × 200): wallet, over the coin, to the person
+const Y = [96, 22, -4, 22, 96];
 
-function Example() {
-  const reduce = useReducedMotion();
-  const [typed, setTyped] = useState(0);
-  const [beat, setBeat] = useState<Beat>("typing");
-  useEffect(() => {
-    if (reduce) {
-      const t = setTimeout(() => { setTyped(SAID.length); setBeat("ready"); }, 0);
-      return () => clearTimeout(t);
-    }
-    let n = 0;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const tick = () => {
-      n += 1; setTyped(n);
-      if (n < SAID.length) timers.push(setTimeout(tick, SAID[n - 1] === " " ? 34 : 22));
-      else { setBeat("reading"); timers.push(setTimeout(() => setBeat("ready"), 900)); }
-    };
-    timers.push(setTimeout(tick, 1100));
-    return () => timers.forEach(clearTimeout);
-  }, [reduce]);
-  const faces = assignProfiles(ROWS.map((r) => r.address));
-  const total = ROWS.reduce((s, r) => s + r.cents, 0);
+/** A solid block: the face in front, then one layer per pixel of depth behind it, every fifth one a light stripe. */
+function Block({ w, h, d, r, face, side, stripe, behind, children }: { w: number; h: number; d: number; r: number; face: string; side: string; stripe: string; behind?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <Link href="/send" className="land-demo-link rise" style={{ ["--d" as string]: "420ms" }}
-      aria-label={`Example: “${SAID}” becomes Ama $40.00, Kai $26.67, Sam $26.67 and Lee $26.66, which adds up to $120.00. Open Send to write your own.`}>
-      <div className="pay-card land-demo" aria-hidden>
-        <div className="land-demo-head">
-          <span>New payment</span>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={beat} className={`land-demo-state is-${beat}`} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: 0.2, ease: EASE }}>
-              {beat === "typing" ? "In your words" : beat === "reading" ? "Reading" : "Ready to check"}
-            </motion.span>
-          </AnimatePresence>
+    <div className="blk" style={{ width: w, height: h }}>
+      {behind}
+      {Array.from({ length: d }, (_, i) => (
+        <span key={i} className="blk-layer" style={{ borderRadius: r, background: (i + 1) % 5 === 0 ? stripe : side, transform: `translateZ(${-(i + 1)}px)` }} />
+      ))}
+      <span className="blk-face" style={{ borderRadius: r, background: face }}>{children}</span>
+    </div>
+  );
+}
+
+const EDGE = 44;                           // ridges around the coin
+function Coin() {
+  const R = 62, T = 18;
+  const seg = (2 * Math.PI * R) / EDGE + 0.8;
+  return (
+    <div className="coin" style={{ width: R * 2, height: R * 2 }}>
+      {Array.from({ length: EDGE }, (_, i) => (
+        <span key={i} className="coin-ridge"
+          style={{ width: seg, height: T, marginLeft: -seg / 2, marginTop: -T / 2, background: i % 3 === 0 ? "#f7ffd9" : "#5f7d12",
+            transform: `rotateZ(${(360 / EDGE) * i}deg) translateY(${-R + 0.5}px) rotateX(90deg)` }} />
+      ))}
+      <span className="coin-face" style={{ transform: `translateZ(${T / 2}px)` }}><b>c</b></span>
+      <span className="coin-face" style={{ transform: `rotateY(180deg) translateZ(${T / 2}px)` }}><b>c</b></span>
+    </div>
+  );
+}
+
+function Transfer() {
+  const reduce = useReducedMotion();
+  return (
+    <div className="land-scene rise" style={{ ["--d" as string]: "120ms" }} aria-hidden>
+      <div className="scene">
+        <span className="scene-shadow" style={{ left: 36, width: 112 }} />
+        <span className="scene-shadow" style={{ left: 160, width: 128 }} />
+        <span className="scene-shadow" style={{ left: 312, width: 96 }} />
+
+        {/* Wallet: orange, a flap and a clasp */}
+        <div className="obj obj-wallet">
+          <div className="obj-tilt" style={{ transform: "rotateX(24deg) rotateY(26deg) rotateZ(-8deg)" }}>
+            <Block w={104} h={78} d={22} r={16} face="linear-gradient(160deg, #ffa26e, #ff7e3d 60%)" side="#8f3412" stripe="#ffd6bd"
+              behind={<span className="wallet-note" />}>
+              <span className="wallet-flap"><span className="wallet-clasp" /></span>
+            </Block>
+          </div>
         </div>
-        <p className="land-said">
-          <span className="land-said-ghost">{SAID}</span>
-          <span className="land-said-live">{SAID.slice(0, typed)}{beat === "typing" && <span className="land-caret" />}</span>
-        </p>
-        <ul className="land-rows">
-          {ROWS.map((r, i) => (
-            <motion.li key={r.name} className="land-row"
-              initial={false}
-              animate={beat === "ready" ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0, y: 8, filter: "blur(4px)" }}
-              transition={{ duration: reduce ? 0 : 0.42, delay: reduce || beat !== "ready" ? 0 : i * 0.08, ease: EASE }}>
-              <Avatar address={r.address} profile={faces.get(r.address)} size={32} ring={false} />
-              <span className="land-row-who">
-                <span className="land-row-name">{r.name}</span>
-                <span className="land-row-reach">{r.reach}</span>
-              </span>
-              <span className="land-row-amount">
-                <b>{usd(r.cents)}</b>
-                <span>{r.how}</span>
-              </span>
-            </motion.li>
-          ))}
-        </ul>
-        <motion.div className="land-demo-foot" initial={false} animate={{ opacity: beat === "ready" ? 1 : 0 }} transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.45, ease: EASE }}>
-          <span className="land-adds"><Check size={14} strokeWidth={2.6} />Adds up to {usd(total)}</span>
-          <span className="land-try">Try yours<ArrowRight size={14} strokeWidth={2.2} /></span>
-        </motion.div>
+
+        {/* The clan coin: turns slowly, its ridged edge catching the light */}
+        <div className="obj obj-coin">
+          <div className="obj-tilt" style={{ transform: "rotateX(12deg)" }}>
+            <div className="coin-spin"><Coin /></div>
+          </div>
+        </div>
+
+        {/* Person: pink, smiling, lifts as the coins land */}
+        <div className="obj obj-person">
+          <div className="obj-tilt" style={{ transform: "rotateX(24deg) rotateY(-26deg) rotateZ(8deg)" }}>
+            <div className="person-hop">
+              <Block w={88} h={88} d={22} r={20} face="linear-gradient(160deg, #ffc0e6, #f79ad2 60%)" side="#8d2464" stripe="#ffe1f3">
+                <svg className="person-smile" viewBox="0 0 40 40" width="44" height="44">
+                  <circle cx="13" cy="15" r="3.2" fill="#5b123f" />
+                  <circle cx="27" cy="15" r="3.2" fill="#5b123f" />
+                  <path d="M11 23 Q20 32 29 23" fill="none" stroke="#5b123f" strokeWidth="3.4" strokeLinecap="round" />
+                </svg>
+              </Block>
+            </div>
+          </div>
+        </div>
+
+        {/* Coins in flight; with reduced motion, one rests above the clan coin */}
+        {reduce ? (
+          <span className="flyer" style={{ transform: `translate(${X[2]}px, ${Y[2]}px)` }} />
+        ) : (
+          [0, 1, 2].map((i) => (
+            <motion.span key={i} className="flyer"
+              initial={{ x: X[0], y: Y[0], opacity: 0, scale: 0.6 }}
+              animate={{ x: X, y: Y, opacity: [0, 1, 1, 1, 0], scale: [0.6, 1, 1.08, 1, 0.6], rotate: [0, 90, 180, 270, 360] }}
+              transition={{ duration: HOP, delay: 0.3 + i * GAP, repeat: Infinity, repeatDelay: CYCLE - HOP, ease: "easeInOut", times: [0, 0.25, 0.5, 0.75, 1] }} />
+          ))
+        )}
       </div>
-    </Link>
+    </div>
   );
 }
