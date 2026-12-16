@@ -13,20 +13,6 @@
 .c-inline { display: inline; vertical-align: -2px; margin-right: 4px; }
 
 /* ── Profiles ───────────────────────────────────────────── */
-.c-avatar {
-  position: relative; flex: none; display: block; border-radius: 50%; overflow: hidden; isolation: isolate;
-  background:
-    radial-gradient(120% 90% at 30% 18%, hsl(var(--h1) 96% 70%) 0%, hsl(var(--h1) 92% 56%) 34%, hsl(var(--h2) 90% 42%) 72%, hsl(var(--h2) 80% 22%) 100%);
-}
-.c-avatar.has-ring { box-shadow: 0 0 0 3px #111013; }
-.c-avatar::after { /* soft light across the top, like a lit lens */
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(80% 50% at 50% 0%, rgba(255, 255, 255, .28), transparent 70%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
-}
-.c-avatar-figure { position: absolute; inset: 6% 0 0; width: 100%; height: 100%; fill: rgba(6, 4, 10, .82); filter: blur(1.6px); }
-.c-avatar-done { position: absolute; right: 6%; bottom: 6%; z-index: 2; display: grid; place-items: center; width: 34%; height: 34%; border-radius: 50%; color: var(--pay-ink); background: var(--pay-lime); box-shadow: 0 0 0 2px #111013; }
-
 .c-who { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
 .c-pill {
   --gap: calc(var(--av) * -0.22);

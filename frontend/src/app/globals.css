@@ -503,6 +503,10 @@
 .powered-by-eth { display: inline-flex; align-items: center; gap: 6px; }
 .powered-by-eth svg { display: block; flex: none; }
 .powered-by-logo { display: block; height: 16px; width: auto; }
+/* The credit's changing name: a fixed-height slot, so the footer never shifts as names of different widths come and go */
+.integrations-slot { position: relative; display: inline-flex; align-items: center; justify-content: flex-start; min-width: 92px; height: 18px; overflow: hidden; }
+.integrations-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.integrations-item svg { display: block; flex: none; }
 /* Landing only: the documents in small print either side of the credit, on the page margins */
 .site-footer.has-legal { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--space-2); align-items: center; padding-inline: max(var(--page-margin), env(safe-area-inset-left, 0px)); }
 .footer-legal { pointer-events: auto; display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding-bottom: 0; }
@@ -1563,6 +1567,10 @@ body:has(.doc) .site-footer { position: relative; }
   .doc-head { grid-row: 1; }
   .doc-glance { grid-row: 2; }
   .doc-sections { grid-row: 3; }
+  .doc-layout > .sc { grid-column: 2; grid-row: 2; }
+  .doc-layout:has(> .sc) .doc-glance { grid-row: 3; }
+  .doc-layout:has(> .sc) .doc-sections { grid-row: 4; }
+  .doc-layout:has(> .sc) .doc-contents { grid-row: 1 / span 4; }
   .doc-contents {
     grid-column: 1; grid-row: 1 / span 3; align-self: start; position: sticky; top: var(--space-6);
     padding: 0; background: none; border: 0; border-radius: 0;
@@ -1927,3 +1935,64 @@ body:has(.doc) .site-footer { position: relative; }
 .pay-card .ag-block { border-top-color: var(--hair); }
 .pay-card .ag-key { color: var(--ink-3); }
 .pay-card .ag-context { background: var(--fill-1); border: 1px solid var(--hair); color: var(--ink-2); }
+
+/* ── Profiles (shared: private pay, the money showcase) ── A person's portrait: a soft silhouette over two hues read from their address */
+.c-avatar {
+  position: relative; flex: none; display: block; border-radius: 50%; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(120% 90% at 30% 18%, hsl(var(--h1) 96% 70%) 0%, hsl(var(--h1) 92% 56%) 34%, hsl(var(--h2) 90% 42%) 72%, hsl(var(--h2) 80% 22%) 100%);
+}
+.c-avatar.has-ring { box-shadow: 0 0 0 3px #111013; }
+.c-avatar::after { /* soft light across the top, like a lit lens */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(80% 50% at 50% 0%, rgba(255, 255, 255, .28), transparent 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.c-avatar-figure { position: absolute; inset: 6% 0 0; width: 100%; height: 100%; fill: rgba(6, 4, 10, .82); filter: blur(1.6px); }
+.c-avatar-done { position: absolute; right: 6%; bottom: 6%; z-index: 2; display: grid; place-items: center; width: 34%; height: 34%; border-radius: 50%; color: var(--pay-ink); background: var(--pay-lime); box-shadow: 0 0 0 2px #111013; }
+
+
+/* ── The money showcase (How money moves) ───────────────── */
+.sc { position: relative; display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 18px; border-radius: 28px; outline: 0;
+  background: linear-gradient(180deg, #16151a 0%, #0e0d11 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 30px 60px -30px rgba(0, 0, 0, .9); }
+.sc:focus-visible { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 0 0 2px var(--pay-lime); }
+.sc-bars { display: flex; gap: 4px; }
+.sc-bar { flex: 1; height: 16px; padding: 6px 0; border: 0; background: none; cursor: pointer; }
+.sc-bar::before { content: ""; display: block; height: 3px; border-radius: 3px; background: rgba(245, 243, 250, .12); }
+.sc-bar { position: relative; }
+.sc-bar-fill { position: absolute; left: 0; right: 0; top: 6px; height: 3px; border-radius: 3px; background: #f5f3fa; transform-origin: left; transform: scaleX(0); }
+.sc-bar-fill[data-run="paused"] { animation-play-state: paused !important; }
+@keyframes sc-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.sc-slide { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 640px) { .sc-slide { grid-template-columns: 1.05fr 1fr; align-items: center; } }
+.sc-stage { display: grid; place-items: center; height: 220px; overflow: hidden; border-radius: 20px; background: radial-gradient(120% 100% at 50% 0%, rgba(162, 233, 128, .07), transparent 60%), #0a090d; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .04); }
+.sc-art { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
+.sc-faces { display: inline-flex; padding: 5px; border-radius: 999px; background: linear-gradient(180deg, #1b1a1f, #0f0e12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 12px 28px -12px rgba(0, 0, 0, .9); }
+.sc-faces > span + span { margin-left: -9px; }
+.sc-chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--text-secondary, rgba(243, 240, 255, .7)); background: rgba(243, 240, 255, .06); border: 1px solid rgba(243, 240, 255, .08); }
+.sc-figure { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.04em; color: #fff; font-variant-numeric: tabular-nums; }
+.sc-figure small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: rgba(243, 240, 255, .55); margin-left: 2px; }
+.sc-cipher { display: grid; font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
+.sc-cipher > span { grid-area: 1 / 1; text-align: center; }
+.sc-tag { font-size: 12px; font-weight: 500; color: var(--pay-lime); }
+.sc-split { display: flex; gap: 4px; width: min(240px, 100%); height: 14px; }
+.sc-split span { display: block; height: 100%; border-radius: 999px; }
+.sc-split-a { background: var(--pay-lime); }
+.sc-split-b { background: rgba(243, 240, 255, .35); }
+.sc-name { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px; font-size: 16px; font-weight: 600; color: #fff; background: rgba(243, 240, 255, .06); }
+.sc-arrow { font-size: 16px; color: rgba(243, 240, 255, .4); }
+.sc-addr { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; color: rgba(243, 240, 255, .7); }
+.sc-list { align-items: stretch; width: min(260px, 100%); }
+.sc-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(243, 240, 255, .04); }
+.sc-row b { color: var(--pay-lime); font-variant-numeric: tabular-nums; }
+.sc-row small { margin-left: auto; font-size: 12px; color: rgba(243, 240, 255, .5); }
+.sc-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px 6px; }
+.sc-count { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #fff; font-variant-numeric: tabular-nums; }
+.sc-count span { color: rgba(243, 240, 255, .4); }
+.sc-title { margin: 0; text-wrap: balance; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.025em; color: #fff; }
+.sc-line { margin: 0; min-height: 3em; font-size: 15px; line-height: 1.5; color: rgba(243, 240, 255, .65); }
+.sc-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #0d0b14; background: #f5f3fa; text-decoration: none; transition: transform .18s cubic-bezier(.34, 1.56, .64, 1); }
+.sc-cta:hover { transform: translateX(2px); }
+.sc-cta:focus-visible { outline: 2px solid var(--pay-lime); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sc-cta { transition: none; } }

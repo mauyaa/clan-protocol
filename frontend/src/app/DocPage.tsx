@@ -36,10 +36,12 @@ type Props = {
   lead: string;
   /** The short version, shown first (a layered notice): a few plain statements, each with one line of detail */
   glance: { title: string; text: string }[];
+  /** Optional: shown between the heading and the short version (How money moves leads with what Weep does) */
+  showcase?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export default function DocPage({ path, title, lead, glance, children }: Props) {
+export default function DocPage({ path, title, lead, glance, showcase, children }: Props) {
   const parts = Children.toArray(children).filter(isValidElement).map((c) => c.props as PartProps);
   return (
     <>
@@ -72,6 +74,8 @@ export default function DocPage({ path, title, lead, glance, children }: Props) 
               <p className="doc-date">Effective {DOC_UPDATED} · Version {DOC_VERSION}</p>
               <p className="doc-lead">{lead}</p>
             </header>
+
+            {showcase}
 
             <section className="doc-glance" aria-labelledby="doc-glance-label">
               <p id="doc-glance-label" className="doc-label">The short version</p>

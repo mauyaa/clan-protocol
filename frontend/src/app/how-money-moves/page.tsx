@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DocPage, { Part, REPO } from "../DocPage";
+import Showcase from "../Showcase";
 import { PAY } from "../pay";
 import { WEEP_POOLS } from "../setup-message";
 import { NATIVE_SYMBOL, NET } from "../network";
@@ -26,6 +27,7 @@ export default function Page() {
       path="/how-money-moves"
       title="How money moves"
       lead="What happens to your money on Weep, step by step, and what the code guarantees, so you can check every payment yourself."
+      showcase={<Showcase />}
       glance={[
         { title: "Your money goes straight to each person.", text: "From your wallet to theirs, in one step." },
         { title: "Exact to the cent.", text: "Code works out every share, and you approve it." },

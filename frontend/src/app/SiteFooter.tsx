@@ -1,9 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { NET } from "./network";
+import Integrations from "./Integrations";
 
 /**
- * Bottom of every screen: a quiet credit for the network this build settles on, with Weep's documents and its X account in small
+ * Bottom of every screen: a quiet credit for what Weep is built on (the network the page settles on first, then the rest
+ * in turn; see Integrations.tsx), with Weep's documents and its X account in small
  * print either side of it, so the credit stays centred (and the landing flower still grows out of it).
  * Phones: the credit, then one centred row of links beneath it.
  * The lane directly above it is reserved for the floating island (see --island-zone in globals.css),
@@ -11,7 +12,7 @@ import { NET } from "./network";
  */
 export const X_URL = "https://x.com/WeepProtocol";
 
-/** `chain="bsc"`: pages that settle on BNB Smart Chain whatever this build's network (private payouts). */
+/** `chain="bsc"`: pages that settle on BNB Smart Chain whatever this build's network (private payouts) lead with BNB. */
 export default function SiteFooter({ chain }: { chain?: "bsc" } = {}) {
   return (
     <footer className="site-footer has-legal">
@@ -19,41 +20,7 @@ export default function SiteFooter({ chain }: { chain?: "bsc" } = {}) {
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
       </nav>
-      {chain === "bsc" ? (
-        <a href="https://www.bnbchain.org" target="_blank" rel="noreferrer" className="powered-by" aria-label="Settles on BNB Smart Chain testnet, encrypted with the Zama Protocol (opens bnbchain.org in a new tab)">
-          <span className="powered-by-text">Settles on</span>
-          <span className="powered-by-word">BNB Smart Chain</span>
-          <span className="powered-by-text">· encrypted with Zama</span>
-        </a>
-      ) : NET.id === "sepolia" ? (
-        <a href="https://ethereum.org" target="_blank" rel="noreferrer" className="powered-by" aria-label="Settles on Ethereum Sepolia (opens ethereum.org in a new tab)">
-          <span className="powered-by-text">Settles on</span>
-          {/* The Ethereum mark, faceted in white for dark backgrounds, beside the wordmark */}
-          <span className="powered-by-eth">
-            <svg viewBox="0 0 256 417" width="10" height="16" aria-hidden focusable="false">
-              <path fill="#fff" fillOpacity=".62" d="M127.961 0l-2.795 9.5v275.668l2.795 2.79 127.962-75.638z" />
-              <path fill="#fff" fillOpacity=".95" d="M127.962 0L0 212.32l127.962 75.639V154.158z" />
-              <path fill="#fff" fillOpacity=".62" d="M127.961 312.187l-1.575 1.92v98.199l1.575 4.6L256 236.587z" />
-              <path fill="#fff" fillOpacity=".95" d="M127.962 416.905v-104.72L0 236.585z" />
-              <path fill="#fff" fillOpacity=".35" d="M127.961 287.958l127.96-75.637-127.96-58.162z" />
-              <path fill="#fff" fillOpacity=".75" d="M0 212.32l127.96 75.638v-133.8z" />
-            </svg>
-            <span className="powered-by-word">Ethereum</span>
-          </span>
-        </a>
-      ) : (
-        <a
-          href="https://monad.xyz"
-          target="_blank"
-          rel="noreferrer"
-          className="powered-by"
-          aria-label="Powered by Monad (opens monad.xyz in a new tab)"
-        >
-          <span className="powered-by-text">Powered by</span>
-          {/* Monad's lockup with the wordmark reversed to white for dark backgrounds; the mark keeps Monad purple */}
-          <Image src="/monad-lockup-reverse.png" alt="" width={85} height={16} className="powered-by-logo" />
-        </a>
-      )}
+      <Integrations first={chain === "bsc" ? "bnb" : NET.id === "sepolia" ? "ethereum" : "monad"} />
       <nav className="footer-legal footer-legal-end" aria-label="More from Weep">
         <Link href="/how-money-moves">How money moves</Link>
         <a href={X_URL} target="_blank" rel="noreferrer" aria-label="Weep on X" className="footer-x">
