@@ -2,8 +2,21 @@
    a swipe to confirm. Surfaces are lit from above (a hairline highlight on top, depth below), the way real objects are. */
 .c-card { gap: var(--space-4); overflow: hidden; }
 .c-stage { display: flex; flex-direction: column; gap: var(--space-4); }
-.c-lock { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-full); color: var(--pay-ink); background: var(--pay-lime); }
-.c-me { flex: none; display: inline-flex; border-radius: var(--radius-full); box-shadow: 0 0 0 1px var(--hair-2); }
+/* The card's one quiet row: the switch (or "private" before you connect) and your sealed portrait */
+.c-head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 46px; }
+.c-head .c-toggle { align-self: auto; }
+.c-head-word { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-2); }
+.c-seal { position: relative; flex: none; display: inline-flex; border-radius: 50%; outline: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, .07), 0 8px 18px -8px rgba(0, 0, 0, .9); }
+.c-seal-anon { display: block; border-radius: 50%; filter: saturate(.55) brightness(.8); } /* anyone, until you connect */
+.c-seal-lock { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #0d0b14; background: #f5f3fa; box-shadow: 0 0 0 2.5px var(--pay-void); }
+/* A whisper, on hover or focus only */
+.c-seal::after {
+  content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; padding: 6px 10px; border-radius: 10px;
+  font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; color: var(--ink-2); background: #1b1a20; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 24px -10px rgba(0, 0, 0, .9);
+  opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .18s, transform .18s;
+}
+.c-seal:hover::after, .c-seal:focus-visible::after { opacity: 1; transform: none; }
+.c-seal:focus-visible { box-shadow: 0 0 0 2px var(--pay-lime); }
 .c-center { display: flex; justify-content: center; align-items: center; gap: var(--space-2); padding-block: var(--space-6); }
 .c-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding-block: var(--space-6) var(--space-4); text-align: center; }
 .c-empty p { margin: 0; }
@@ -48,7 +61,7 @@ span.c-pill-person { cursor: default; }
 .c-remove:hover { color: #fca5a5; background: rgba(252, 165, 165, .08); }
 
 /* ── Two-way switch ─────────────────────────────────────── */
-.c-toggle { align-self: center; display: inline-flex; padding: 4px; border-radius: var(--radius-full); background: #050407; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .05); }
+.c-toggle { align-self: flex-start; display: inline-flex; padding: 4px; border-radius: var(--radius-full); background: #050407; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .05); }
 .c-toggle-item { position: relative; height: 38px; min-width: 112px; padding: 0 20px; border: 0; border-radius: var(--radius-full); background: transparent; font: inherit; cursor: pointer; }
 .c-toggle-thumb { position: absolute; inset: 0; border-radius: inherit; background: #f5f3fa; box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 4px 12px -4px rgba(0, 0, 0, .7); }
 .c-toggle-label { position: relative; font-size: 14px; font-weight: 500; color: rgba(245, 243, 250, .82); transition: color .2s; }

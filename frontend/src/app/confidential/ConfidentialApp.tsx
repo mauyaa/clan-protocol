@@ -65,16 +65,19 @@ export default function ConfidentialApp() {
   return (
     <div className="pay m-wide">
       <div className="pay-card c-card">
-        <header className="pay-to">
-          <span className="c-lock" aria-hidden><Lock size={15} /></span>
-          <span className="pay-to-text">
-            <span className="pay-to-name">Private pay</span>
-            <span className="pay-status"><span className="pay-live" aria-hidden />Amounts stay encrypted</span>
+        {/* One quiet row: where you are, and who you are. Your portrait wears a small lock, like a seal: everything here is private. */}
+        <header className="c-head">
+          {session ? (
+            <Toggle label="View" value={view} onChange={setView} options={[{ id: "send", label: "Send" }, { id: "received", label: "Received" }]} />
+          ) : (
+            <h2 className="c-head-word">private</h2>
+          )}
+          <span className="c-seal" data-tip="Amounts stay encrypted" tabIndex={0}
+            aria-label={session ? `Signed in as ${session.address}. Amounts stay encrypted.` : "Amounts stay encrypted."}>
+            {session ? <Avatar address={session.address} size={36} ring={false} /> : <span className="c-seal-anon"><Avatar address="0x0" profile={13} size={36} ring={false} /></span>}
+            <span className="c-seal-lock" aria-hidden><Lock size={9} strokeWidth={2.6} /></span>
           </span>
-          {session && <span className="c-me"><Avatar address={session.address} size={32} ring={false} label={`Signed in as ${session.address}`} /></span>}
         </header>
-
-        {session && <Toggle label="View" value={view} onChange={setView} options={[{ id: "send", label: "Send" }, { id: "received", label: "Received" }]} />}
 
         {!CONTRACT ? (
           <p className="m-quiet">Private pay is coming to this site soon.</p>
