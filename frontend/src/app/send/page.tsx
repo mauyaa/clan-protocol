@@ -5,7 +5,7 @@ import SendFlow from "./SendFlow";
 
 export const metadata: Metadata = { title: "Send · clan" };
 // resizes-content: on phones the page shrinks above the keyboard while names and amounts are typed.
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 /** Send: say who gets what, check the exact amounts, pay everyone in one go. */
 export default function Page() {

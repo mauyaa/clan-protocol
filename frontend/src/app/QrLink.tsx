@@ -21,7 +21,7 @@ export default function QrLink({ path, name, label, children }: { path: string; 
   useEffect(() => {
     if (!origin) return;
     let live = true;
-    import("qrcode").then((QR) => QR.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0d0b14", light: "#ffffff" } }))
+    import("qrcode").then((QR) => QR.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#111113", light: "#ffffff" } }))
       .then((s) => live && setSvg(s)).catch(() => {});
     return () => { live = false; };
   }, [link, origin]);

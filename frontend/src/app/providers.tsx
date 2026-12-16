@@ -19,7 +19,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         supportedChains: [CHAIN],
         appearance: {
           theme: "#0d0a18",
-          accentColor: "#a996ff",
+          accentColor: "#a2e980",
           logo: "/clan-wordmark.png", // the wordmark, drawn from the same face and weight as the header
           landingHeader: "Connect a wallet",
           showWalletLoginFirst: true,

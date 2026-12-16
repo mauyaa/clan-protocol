@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: { title: "clan private payouts", description: DESCRIPTION },
   twitter: { title: "clan private payouts", description: DESCRIPTION },
 };
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
 
 /** Private payouts: group payouts whose amounts stay encrypted end to end (Zama FHE on BNB Smart Chain testnet). */
 export default function Page() {

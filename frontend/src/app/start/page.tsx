@@ -1,7 +1,25 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { BrandLink } from "../Brand";
+import SiteFooter from "../SiteFooter";
+import Chooser from "../Hero";
 
-// "/start" is the landing's second scene ("Where would you like to go?"). It renders the same page so the
-// flower → cards hand-off can run in place (Hero.tsx); visiting it directly opens straight on the cards.
-export { default, viewport } from "../page";
-
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
 export const metadata: Metadata = { title: "Get started · clan" };
+
+/** "/start": every way in, on one card (Hero.tsx). The landing's Get started opens it. */
+export default function Start() {
+  return (
+    <>
+      <div className="void" aria-hidden><div className="void-grain" /></div>
+      <header className="site-header">
+        <div className="page site-header-row">
+          <BrandLink priority />
+        </div>
+      </header>
+      <main className="site-main hero">
+        <Chooser />
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

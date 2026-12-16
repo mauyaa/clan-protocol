@@ -5,7 +5,7 @@ import TeamSetup from "./TeamSetup";
 
 export const metadata: Metadata = { title: "Merchant Portal · clan" };
 // resizes-content: on phones the page shrinks above the keyboard while the merchant types.
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 /** Merchant space: set up the team and the tip rule in one prompt. */
 export default function Page() {

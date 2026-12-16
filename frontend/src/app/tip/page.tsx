@@ -4,7 +4,7 @@ import SiteFooter from "../SiteFooter";
 import TipScan from "./TipScan";
 
 export const metadata: Metadata = { title: "Tip · clan" };
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
 
 /** Tip: scan a code or paste a link, and land exactly where it points. */
 export default function Page() {

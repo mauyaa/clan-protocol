@@ -5,7 +5,7 @@ import TipFlow from "./TipFlow";
 
 export const metadata: Metadata = { title: "Leave a tip · clan" };
 // resizes-content: if a phone keyboard ever opens, the page shrinks above it instead of being covered.
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 /** Customer space: where a table QR code or a tip link lands. */
 export default function Page() {

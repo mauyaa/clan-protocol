@@ -4,7 +4,7 @@ import SiteFooter from "../SiteFooter";
 import TipsHome from "./TipsHome";
 
 export const metadata: Metadata = { title: "Your tips · clan" };
-export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
 
 /** Employee space: sign in with email and see tips arrive, live. */
 export default function Page() {
