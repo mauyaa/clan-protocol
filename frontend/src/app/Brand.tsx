@@ -4,11 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /**
- * The one clan logo: the word itself, lowercase, set in Geist. Every place that shows the brand uses this, so it can't
- * drift. Images of the same wordmark (the sign-in window) and the "c" app icon are drawn from the same face and weight.
+ * The one clan logo: the word, lowercase, with a smile beneath it. Every place that shows the brand uses this, so it
+ * can't drift. The smile is drawn from the type size (em units), so it keeps its proportions at any size; the image
+ * of the wordmark used by the sign-in service is drawn from the same face, weight and curve.
  */
 export function Wordmark({ className }: { className?: string }) {
-  return <span className={className ?? "brand-name"} translate="no">clan</span>;
+  return (
+    <span className={className ?? "brand-name"} translate="no">
+      clan
+      <svg className="brand-smile" viewBox="0 0 100 34" aria-hidden focusable="false">
+        <path d="M9 9 Q50 40 91 9" fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
 }
 
 /**
