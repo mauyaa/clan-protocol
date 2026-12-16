@@ -11,14 +11,21 @@ import { NET } from "./network";
  */
 export const X_URL = "https://x.com/WeepProtocol";
 
-export default function SiteFooter() {
+/** `chain="bsc"`: pages that settle on BNB Smart Chain whatever this build's network (private payouts). */
+export default function SiteFooter({ chain }: { chain?: "bsc" } = {}) {
   return (
     <footer className="site-footer has-legal">
       <nav className="footer-legal footer-legal-start" aria-label="Legal">
         <Link href="/terms">Terms</Link>
         <Link href="/privacy">Privacy</Link>
       </nav>
-      {NET.id === "sepolia" ? (
+      {chain === "bsc" ? (
+        <a href="https://www.bnbchain.org" target="_blank" rel="noreferrer" className="powered-by" aria-label="Settles on BNB Smart Chain testnet, encrypted with the Zama Protocol (opens bnbchain.org in a new tab)">
+          <span className="powered-by-text">Settles on</span>
+          <span className="powered-by-word">BNB Smart Chain</span>
+          <span className="powered-by-text">· encrypted with Zama</span>
+        </a>
+      ) : NET.id === "sepolia" ? (
         <a href="https://ethereum.org" target="_blank" rel="noreferrer" className="powered-by" aria-label="Settles on Ethereum Sepolia (opens ethereum.org in a new tab)">
           <span className="powered-by-text">Settles on</span>
           {/* The Ethereum mark, faceted in white for dark backgrounds, beside the wordmark */}

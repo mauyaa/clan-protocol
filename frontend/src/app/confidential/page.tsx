@@ -31,7 +31,7 @@ export default function Page() {
           <ConfidentialLoader />
         </div>
       </main>
-      <SiteFooter />
+      <SiteFooter chain="bsc" />
     </>
   );
 }
