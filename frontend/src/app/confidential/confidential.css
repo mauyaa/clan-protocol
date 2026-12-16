@@ -15,29 +15,29 @@
 /* ── Profiles ───────────────────────────────────────────── */
 .c-who { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
 .c-pill {
-  --gap: calc(var(--av) * -0.22);
-  display: inline-flex; align-items: center; gap: calc(var(--av) * 0.28); max-width: 100%;
-  padding: 7px; border-radius: var(--radius-full);
-  background: linear-gradient(180deg, #1b1a1f 0%, #0f0e12 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .03), 0 18px 40px -16px rgba(0, 0, 0, .9);
+  --gap: calc(var(--av) * -0.16);
+  display: inline-flex; align-items: center; gap: calc(var(--av) * 0.34); max-width: 100%;
+  padding: 6px; border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #151517 0%, #0b0b0c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 1px 0 rgba(0, 0, 0, .9), 0 24px 48px -20px rgba(0, 0, 0, .95);
 }
 .c-pill.is-compact { align-self: center; gap: 0; padding: 4px; }
 .c-pill-people { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; min-height: var(--av); }
 .c-pill-people > li { position: relative; margin-left: var(--gap); transition: margin .32s cubic-bezier(.34, 1.56, .64, 1); }
 .c-pill-people > li:first-child { margin-left: 0; }
-.c-pill:hover .c-pill-people > li, .c-pill:focus-within .c-pill-people > li { margin-left: calc(var(--av) * -0.08); }
+.c-pill:hover .c-pill-people > li, .c-pill:focus-within .c-pill-people > li { margin-left: calc(var(--av) * -0.06); }
 .c-pill-people > li:first-child { margin-left: 0 !important; }
 .c-pill-person { display: block; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
 span.c-pill-person { cursor: default; }
-.c-pill-person[aria-pressed="true"] .c-avatar { box-shadow: 0 0 0 3px #111013, 0 0 0 5px var(--pay-lime); }
+.c-pill-person[aria-pressed="true"] .c-avatar { box-shadow: 0 0 0 3px #0d0d0f, 0 0 0 5px var(--pay-lime); }
 .c-pill-person:focus-visible { outline: 2px solid var(--pay-lime); outline-offset: 3px; }
 .c-pill-more { display: grid; place-items: center; border-radius: 50%; font-size: 13px; font-weight: 600; color: var(--ink-2); background: #1d1c22; box-shadow: 0 0 0 3px #111013; }
 .c-pill-people:empty::before { content: "Add someone"; padding-inline: 18px 4px; font-size: 15px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .c-pill-add {
-  flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: rgba(245, 243, 250, .55);
-  background: radial-gradient(120% 120% at 50% 0%, #2e2d33 0%, #1c1b20 55%, #141317 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 4px rgba(0, 0, 0, .5), 0 6px 14px -6px rgba(0, 0, 0, .9);
-  transition: color .2s, transform .18s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s;
+  position: relative; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer; color: rgba(245, 243, 250, .42);
+  background: radial-gradient(130% 120% at 50% 0%, #2c2c2f 0%, #1f1f21 50%, #161618 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 -3px 6px rgba(0, 0, 0, .55), -14px 0 22px -6px rgba(0, 0, 0, .85), 0 8px 18px -8px rgba(0, 0, 0, .9);
+  transition: color .2s, transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s;
 }
 .c-pill-add:hover { color: var(--ink-1); }
 .c-pill-add:active { transform: scale(.93); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), inset 0 2px 6px rgba(0, 0, 0, .7); }

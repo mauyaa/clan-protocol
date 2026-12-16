@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Avatar } from "./confidential/ui";
+import { assignProfiles } from "./profiles";
 
 /**
  * What Weep does, one thing at a time, at the top of the money document. Each card shows the thing itself in miniature,
@@ -16,6 +17,8 @@ const SECONDS = 3.2;
 const AMA = "0x3Eeb3Cf83ba9088C828FB82940ac5E0003363962";
 const KAI = "0xEe049e92592C4dE41568776DaD6884b6042F4A94";
 const SAM = "0xDa361E3aDa8DE22233704a04401bDb80eCa9d223";
+const FACES = assignProfiles([AMA, KAI, SAM]);
+const face = (a: string) => FACES.get(a.toLowerCase());
 
 type Slide = { id: string; title: string; line: string; href: string; cta: string; art: React.ReactNode };
 
@@ -24,7 +27,7 @@ function Faces({ size = 40 }: { size?: number }) {
     <span className="sc-faces">
       {[AMA, KAI, SAM].map((a, i) => (
         <motion.span key={a} initial={{ opacity: 0, scale: 0.7, filter: "blur(4px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ delay: 0.15 + i * 0.08, type: "spring", stiffness: 420, damping: 30 }}>
-          <Avatar address={a} size={size} />
+          <Avatar address={a} profile={face(a)} size={size} />
         </motion.span>
       ))}
     </span>
@@ -83,7 +86,7 @@ const SLIDES: Slide[] = [
     id: "names", title: "Pay a name, not a code", line: "ENS names like ama.eth are looked up live, so money reaches the right wallet.", href: "/send", cta: "Send",
     art: (
       <div className="sc-art">
-        <motion.span className="sc-name" {...rise(0.05)}><Avatar address={AMA} size={32} ring={false} /> ama.eth</motion.span>
+        <motion.span className="sc-name" {...rise(0.05)}><Avatar address={AMA} profile={face(AMA)} size={32} ring={false} /> ama.eth</motion.span>
         <motion.span className="sc-arrow" {...rise(0.35)}>↓</motion.span>
         <motion.code className="sc-addr" {...rise(0.55)}>0x3Eeb…3962</motion.code>
       </div>
@@ -105,7 +108,7 @@ const SLIDES: Slide[] = [
       <div className="sc-art sc-list">
         {[{ a: KAI, v: "+$20.00", t: "just now" }, { a: SAM, v: "+$35.00", t: "2 min ago" }].map((r, i) => (
           <motion.span key={r.a} className="sc-row" {...rise(0.1 + i * 0.15)}>
-            <Avatar address={r.a} size={28} ring={false} /><b>{r.v}</b><small>{r.t}</small>
+            <Avatar address={r.a} profile={face(r.a)} size={28} ring={false} /><b>{r.v}</b><small>{r.t}</small>
           </motion.span>
         ))}
       </div>

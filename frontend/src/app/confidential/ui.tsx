@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { ArrowRight, Check, ChevronsRight, Delete, Plus } from "lucide-react";
+import { assignProfiles, portraitSrc, profileOf } from "../profiles";
 
 /**
  * The private page's touch pieces: profiles, a two-way switch, an amount that types itself in, a keypad, and a
@@ -14,25 +15,17 @@ const SOFT = { type: "spring", stiffness: 300, damping: 30 } as const;
 
 /* ── Profile ─────────────────────────────────────────────────────────────────── */
 
-/** Two hues read from the wallet address, so the same person always looks the same, everywhere. */
-function hues(address: string) {
-  const a = address.toLowerCase().replace(/^0x/, "").padEnd(8, "0");
-  const h1 = parseInt(a.slice(0, 4), 16) % 360;
-  const h2 = (h1 + 28 + (parseInt(a.slice(4, 8), 16) % 70)) % 360;
-  return [h1, h2] as const;
-}
-
 export type Person = { key: string; address: string; name: string };
 
-/** A soft, glowing portrait: a blurred silhouette over the person's own colour field. */
-export function Avatar({ address, size = 56, ring = true, done = false, label }: { address: string; size?: number; ring?: boolean; done?: boolean; label?: string }) {
-  const [h1, h2] = hues(address);
+/**
+ * A person, as one of Weep's 100 portraits (see profiles.ts): a back-lit figure, out of focus. Pass `profile` when
+ * several people show together (from assignProfiles) so no two share one.
+ */
+export function Avatar({ address, profile, size = 56, ring = true, done = false, label }: { address: string; profile?: number; size?: number; ring?: boolean; done?: boolean; label?: string }) {
   return (
-    <span className={`c-avatar${ring ? " has-ring" : ""}`} style={{ width: size, height: size, ["--h1" as string]: h1, ["--h2" as string]: h2 }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <svg viewBox="0 0 64 64" className="c-avatar-figure" aria-hidden focusable="false">
-        <ellipse cx="32" cy="27" rx="10.5" ry="12" />
-        <path d="M8 66 C10 49 20 42 32 42 C44 42 54 49 56 66 Z" />
-      </svg>
+    <span className={`c-avatar${ring ? " has-ring" : ""}`} style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={portraitSrc(profile ?? profileOf(address))} alt="" width={size} height={size} decoding="async" draggable={false} />
       <AnimatePresence>
         {done && (
           <motion.span className="c-avatar-done" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING}>
@@ -53,23 +46,24 @@ export function PeoplePill({ people, onAdd, selected, onSelect, size = 56, done 
 }) {
   const reduce = useReducedMotion();
   const shown = people.slice(0, max);
+  const profiles = assignProfiles(people.map((p) => p.address));
   const more = people.length - shown.length;
   return (
     <div className={`c-pill${onAdd ? "" : " is-compact"}`} style={{ ["--av" as string]: `${size}px` }}>
       <ul className="c-pill-people" aria-label={`${people.length} ${people.length === 1 ? "person" : "people"}`}>
         <AnimatePresence initial={false}>
           {shown.map((p, i) => (
-            <motion.li key={p.key} layout={reduce ? false : "position"} style={{ zIndex: shown.length - i }}
+            <motion.li key={p.key} layout={reduce ? false : "position"} style={{ zIndex: i + 1 }}
               initial={reduce ? false : { opacity: 0, scale: 0.6, filter: "blur(6px)" }}
               animate={{ opacity: 1, scale: 1, filter: "blur(0px)", y: selected === p.key ? -4 : 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, filter: "blur(6px)" }}
               transition={{ ...SPRING, delay: done && !reduce ? 0.15 + i * 0.06 : 0 }}>
               {onSelect ? (
                 <button type="button" className="c-pill-person" aria-pressed={selected === p.key} onClick={() => onSelect(selected === p.key ? null : p.key)} title={p.name || p.address}>
-                  <Avatar address={p.address} size={size} done={done} label={p.name || p.address} />
+                  <Avatar address={p.address} profile={profiles.get(p.address.toLowerCase())} size={size} done={done} label={p.name || p.address} />
                 </button>
               ) : (
-                <span className="c-pill-person" title={p.name || p.address}><Avatar address={p.address} size={size} done={done} label={p.name || p.address} /></span>
+                <span className="c-pill-person" title={p.name || p.address}><Avatar address={p.address} profile={profiles.get(p.address.toLowerCase())} size={size} done={done} label={p.name || p.address} /></span>
               )}
             </motion.li>
           ))}
@@ -82,7 +76,7 @@ export function PeoplePill({ people, onAdd, selected, onSelect, size = 56, done 
       </ul>
       {onAdd && (
         <button type="button" className="c-pill-add" onClick={onAdd} aria-label="Add someone" style={{ width: size, height: size }}>
-          <Plus size={Math.round(size * 0.36)} strokeWidth={1.75} aria-hidden />
+          <Plus size={Math.round(size * 0.42)} strokeWidth={1.4} aria-hidden />
         </button>
       )}
     </div>

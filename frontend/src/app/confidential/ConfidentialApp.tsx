@@ -12,6 +12,7 @@ import {
   newRef, openSession, paidAll, paidTo, payPrivately, plain, policyOf, readPayout, receivedBy, reveal, setPolicy, short, treasuryHandle,
   txUrl, usd, withdraw, type Payout, type Progress, type Session,
 } from "./fhe";
+import { assignProfiles } from "../profiles";
 import { AmountView, Avatar, Keypad, PeoplePill, SwipeToConfirm, Toggle, type Person } from "./ui";
 import "./confidential.css";
 
@@ -209,6 +210,7 @@ function Send({ session }: { session: Session }) {
   const fixed = people.length > 0 && people.every((p) => p.cents !== undefined);
   const rows: Row[] = people.map((p) => (fixed ? { name: p.name, contact: p.address, mode: "fixed", value: (p.cents ?? 0) / 100 } : { name: p.name, contact: p.address, mode: "equal", value: 0 }));
   const p = plan(fixed ? null : Number(amount) || null, rows);
+  const faces = assignProfiles(people.map((m) => m.address)); // the same portraits as the pill
   const ref = useMemo(() => newRef(), [people, amount]); // eslint-disable-line react-hooks/exhaustive-deps
   const issue =
     (people.length > MAX_RECIPIENTS ? `Up to ${MAX_RECIPIENTS} people per payment.` : null) ??
@@ -259,7 +261,7 @@ function Send({ session }: { session: Session }) {
           <ul className="c-people">
             {people.map((m, i) => (
               <li key={m.key}>
-                <Avatar address={m.address} size={40} ring={false} />
+                <Avatar address={m.address} profile={faces.get(m.address.toLowerCase())} size={40} ring={false} />
                 <span className="c-person"><b>{m.name || short(m.address)}</b>{m.name && <small>{short(m.address)}</small>}</span>
                 <b className="c-amt">{usd(fromCents(p.cents[i] ?? 0))}</b>
               </li>
@@ -422,6 +424,7 @@ function Done({ session, paid, people, onAgain }: { session: Session; paid: { id
   const held = clear && p ? clear[p.ok.toLowerCase()] === false : false;
   const nameOf = (a: string) => people.find((m) => m.address.toLowerCase() === a.toLowerCase())?.name;
   const recipients = p?.recipients ?? people.map((m) => m.address as Address);
+  const faces = assignProfiles(recipients);
   return (
     <div className="c-done">
       <PeoplePill people={recipients.map((a) => ({ key: a, address: a, name: nameOf(a) ?? "" }))} size={48} done={!held} />
@@ -430,7 +433,7 @@ function Done({ session, paid, people, onAgain }: { session: Session; paid: { id
       <ul className="c-people">
         {recipients.map((a, i) => (
           <li key={a}>
-            <Avatar address={a} size={36} ring={false} />
+            <Avatar address={a} profile={faces.get(a.toLowerCase())} size={36} ring={false} />
             <span className="c-person"><b>{nameOf(a) || short(a)}</b>{nameOf(a) && <small>{short(a)}</small>}</span>
             {publicView ? <code className="c-handle">{handles[i] ? `${handles[i].slice(0, 10)}…` : "…"}</code>
               : <b className="c-amt">{clear && handles[i] ? usd(clear[handles[i].toLowerCase()] as bigint) : "••••"}</b>}
