@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { BrandLink } from "../Brand";
+import { BrandLink, SiteNav } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import ConfidentialLoader from "./ConfidentialLoader";
 
@@ -27,6 +27,7 @@ export default function Page() {
       <header className="site-header">
         <div className="page site-header-row">
           <BrandLink priority />
+          <SiteNav />
         </div>
       </header>
       <main className="site-main hero">

@@ -2,24 +2,28 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import Kinetic from "./Kinetic";
 
 /**
- * The landing, on one screen and centred: a small scene of money moving, then what clan does in a line.
- * Below it, the one sentence on privacy and the one way in.
+ * The landing, on one screen and centred: the line, what clan does, the one sentence on privacy and the one way in;
+ * then, beneath all the words, a small scene of money moving.
  */
 export default function Landing() {
   return (
     <div className="page land">
       <h1 className="land-title"><span className="land-line"><Kinetic text="Gratitude, onchain." /></span></h1>
-      <Transfer />
       <p className="land-say rise" style={{ ["--d" as string]: "360ms" }}>
         <span>Say who gets what.</span> <span className="land-say-2">clan pays them all.</span>
       </p>
       <p className="land-sub rise" style={{ ["--d" as string]: "520ms" }}>
         Every amount can stay private, seen only by the person it&apos;s for.
       </p>
-      <Link href="/start" className="btn-connect land-cta rise" style={{ ["--d" as string]: "640ms" }}>Get started</Link>
+      <Link href="/start" className="land-cta rise" style={{ ["--d" as string]: "640ms" }}>
+        Get started
+        <ArrowRight className="land-cta-arrow" size={20} strokeWidth={2.25} aria-hidden />
+      </Link>
+      <Transfer />
     </div>
   );
 }

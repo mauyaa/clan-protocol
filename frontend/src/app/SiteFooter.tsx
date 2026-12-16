@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { NET } from "./network";
 import Integrations from "./Integrations";
+import { SiteNav } from "./Brand";
 
 /**
  * Bottom of every screen: a quiet credit for what clan is built on (the network the page settles on first, then the rest
- * in turn; see Integrations.tsx), with clan's documents and its X account in small
- * print either side of it, so the credit stays centred (and the landing flower still grows out of it).
+ * in turn; see Integrations.tsx), with the terms and clan's X account in small print either side of it
+ * (the product, privacy and the docs sit in the header), so the credit stays centred (and the landing flower still grows out of it).
  * Phones: the credit, then one centred row of links beneath it.
  * The lane directly above it is reserved for the floating island (see --island-zone in globals.css),
  * so adding the island later never moves this or overlaps page content.
@@ -18,11 +19,11 @@ export default function SiteFooter({ chain }: { chain?: "bsc" } = {}) {
     <footer className="site-footer has-legal">
       <nav className="footer-legal footer-legal-start" aria-label="Legal">
         <Link href="/terms">Terms</Link>
-        <Link href="/privacy">Privacy</Link>
       </nav>
+      {/* Only on the smallest phones, where the header has no room for them */}
+      <SiteNav className="footer-site" />
       <Integrations first={chain === "bsc" ? "bnb" : NET.id === "sepolia" ? "ethereum" : "monad"} />
       <nav className="footer-legal footer-legal-end" aria-label="More from clan">
-        <Link href="/how-money-moves">How money moves</Link>
         <a href={X_URL} target="_blank" rel="noreferrer" aria-label="clan on X" className="footer-x">
           {/* The X mark, drawn in the footer's own colour */}
           <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden focusable="false">

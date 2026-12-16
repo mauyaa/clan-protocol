@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SiteNav } from "./Brand";
 
 /**
  * The header's right-hand slot, mounted once in the root layout so the account survives page changes.
@@ -45,11 +46,15 @@ function Placeholder({ onWant }: { onWant?: (open: boolean) => void }) {
   );
 }
 
+/** Pages whose header carries Product, Privacy and Docs, top right beside Connect (the app screens stay bare). */
+const WITH_NAV = new Set(["/", "/start", "/privacy", "/terms", "/how-money-moves"]);
+
 export default function AccountDock() {
   const [load, setLoad] = useState(false);
+  const path = usePathname();
   // Private payouts run on BNB Smart Chain with their own wallet panel; the header's account (and its
   // "switch network" notice for this deployment's chain) would only pull the wallet the other way.
-  const own = usePathname()?.startsWith("/confidential");
+  const own = path?.startsWith("/confidential");
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
@@ -65,6 +70,7 @@ export default function AccountDock() {
   return (
     <div className="account-dock">
       <div className="page site-header-row account-dock-row">
+        {path && WITH_NAV.has(path) && <SiteNav />}
         {load ? <AccountArea openOnMount={pressedEarly} /> : <Placeholder onWant={() => setLoad(true)} />}
       </div>
     </div>

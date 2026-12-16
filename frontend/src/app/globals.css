@@ -118,6 +118,24 @@
   /* The word and its smile together sit centred on the header row */
   position: relative; display: inline-block; transform: translateY(-3px);
 }
+/* Product, Privacy, Docs: top right, with clear space before Connect (in the account row), or alone at the right */
+.site-nav { display: flex; align-items: center; gap: var(--space-6); margin-left: auto; margin-right: var(--space-8); }
+.site-header .site-nav { margin-right: 0; }
+.site-nav a {
+  display: inline-flex; align-items: center; min-height: var(--control-md);
+  font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--motion-fast-2) var(--ease-standard);
+}
+.site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--text-primary); }
+.site-nav a:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-1); }
+/* Phones: closer together so the three still sit between the logo and Connect */
+@media (max-width: 599px) { .site-nav { margin-right: var(--space-5); gap: var(--space-4); } }
+@media (max-width: 399px) { .site-nav { margin-right: 10px; gap: 14px; } .site-nav a { font-size: 13px; } }
+/* The smallest phones have no room beside Connect: the three move down into the footer (see .footer-site) */
+@media (max-width: 369px) { .site-nav { display: none; } }
+/* Signed in, the address is wider than Connect: on phones the three move to the footer then too */
+@media (max-width: 439px) { .account-dock-row:has(.btn-account) .site-nav { display: none; } }
 /* The smile: centred under the word, about two letters wide, as thick as a stroke of the type */
 .brand-smile { position: absolute; left: 50%; top: 100%; width: 0.86em; height: 0.29em; margin-top: 0.02em; translate: -47% 0; overflow: visible; }
 
@@ -592,10 +610,14 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
 /* Centred on the screen's middle: the scene, the line, the sentence, the one way in. */
 .land {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  padding-block: var(--space-4) var(--space-8);
+  padding-block: var(--space-4) var(--space-6);
+  /* Centred in the space actually seen between header and footer: the lane kept for the floating island is given back */
+  margin-bottom: calc(-1 * (var(--island-h) + var(--space-4)));
+  /* One rhythm for the column: each gap a step larger than the one above it, scaled with the type */
+  --g-say: 14px; --g-sub: 10px; --g-cta: 28px; --g-scene: 28px;
 }
 /* The scene is drawn at 460 × 250 and scaled by --k, so every size keeps the same proportions. */
-.land-scene { --k: .74; position: relative; width: calc(460px * var(--k)); height: calc(250px * var(--k)); margin-top: var(--space-4); }
+.land-scene { --k: .74; position: relative; width: calc(460px * var(--k)); height: calc(250px * var(--k)); margin-top: var(--g-scene); }
 /* A soft cool light falls on the stage from above */
 .land-scene::before { content: ""; position: absolute; inset: -30% -25% 0; background: radial-gradient(50% 55% at 50% 62%, rgba(120, 124, 190, .13), transparent 70%); pointer-events: none; }
 .scene { position: relative; width: 460px; height: 250px; transform: scale(var(--k)); transform-origin: 0 0; perspective: 1000px; }
@@ -667,48 +689,67 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
 }
 @media (prefers-reduced-motion: reduce) { .obj, .coin-sway, .face-hop { animation: none; } }
 .land-title { display: flex; flex-direction: column; align-items: center; font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.035em; }
-.land-say { margin-top: var(--space-4); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.land-say { margin-top: var(--g-say); font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 .land-say-2 { color: var(--text-muted); }
-.land-sub { margin-top: var(--space-3); max-width: 36ch; font-size: 16px; line-height: 24px; color: var(--text-secondary); text-wrap: balance; }
-.land-cta { margin-top: var(--space-8); min-width: 180px; }
+.land-sub { margin-top: var(--g-sub); max-width: 36ch; font-size: 16px; line-height: 24px; color: var(--text-secondary); text-wrap: balance; }
+/* The one way in: a bright lime pill with an arrow that leans forward on hover */
+.land-cta {
+  margin-top: var(--g-cta);
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 52px; padding: 0 22px 0 28px; border-radius: var(--radius-full);
+  background: #cbf954; color: #141a00; text-decoration: none;
+  font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--motion-fast-2) var(--ease-standard), transform var(--motion-fast-2) var(--ease-standard);
+}
+.land-cta-arrow { flex: none; transition: transform var(--motion-fast-2) var(--ease-standard); }
+.land-cta:hover { background: #d7fb78; }
+.land-cta:hover .land-cta-arrow { transform: translateX(3px); }
+.land-cta:active { transform: scale(.98); }
+.land-cta:focus-visible { outline: 2px solid #cbf954; outline-offset: 3px; }
 
 @media (min-width: 600px) {
+  .land { --g-say: 18px; --g-sub: 12px; --g-cta: 32px; --g-scene: 40px; }
   .land-title { font-size: 56px; line-height: 60px; }
-  .land-say { font-size: 26px; line-height: 32px; }
+  .land-say { font-size: 24px; line-height: 30px; }
   .land-sub { font-size: 18px; line-height: 28px; }
-  .land-scene { --k: 1; margin-top: var(--space-8); }
+  .land-scene { --k: 1; }
 }
 @media (min-width: 1024px) {
+  .land { --g-say: 22px; --g-sub: 14px; --g-cta: 36px; --g-scene: 48px; }
   .land-line { white-space: nowrap; }
   .land-title { font-size: 72px; line-height: 76px; }
+  .land-say { font-size: 26px; line-height: 32px; }
   .land-scene { --k: 1.04; }
 }
 /* Phones: the screen is the page, so the landing also uses the empty lane above the footer. */
-@media (max-width: 359px) { .land-scene { --k: .62; } }
+@media (max-width: 369px) { .land-scene { --k: .62; } }
 @media (max-width: 599px) {
-  .land { padding-block: var(--space-2) var(--space-6); margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); }
+  .land { padding-block: var(--space-2) var(--space-6); }
+  /* Two short lines on phones, so the line under the title never runs edge to edge */
+  .land-say > span { display: block; }
 }
 @media (max-width: 599px) and (max-height: 700px) {
-  .land-scene { --k: .6; margin-top: var(--space-2); }
+  .land { --g-say: 10px; --g-sub: 8px; --g-cta: 20px; --g-scene: 16px; }
+  .land-scene { --k: .6; }
   .land-title { font-size: 32px; line-height: 36px; }
-  .land-say { margin-top: var(--space-3); font-size: 18px; line-height: 24px; }
+  .land-say { font-size: 17px; line-height: 22px; }
   .land-sub { font-size: 14px; line-height: 20px; }
-  .land-cta { margin-top: var(--space-5); }
 }
 @media (max-width: 599px) and (max-height: 600px) {
-  .land-scene { --k: .48; margin-top: var(--space-1); }
+  .land { --g-say: 8px; --g-sub: 6px; --g-cta: 16px; --g-scene: 10px; }
+  .land-scene { --k: .42; }
   .land-title { font-size: 28px; line-height: 32px; }
   .land-say { font-size: 16px; line-height: 22px; }
-  .land-cta { margin-top: var(--space-4); }
 }
 /* Laptops with shorter screens: the scene gives way first, so the line keeps its size */
 @media (min-width: 600px) and (max-height: 860px) {
-  .land { padding-block: var(--space-2) var(--space-6); }
-  .land-scene { --k: .9; margin-top: var(--space-3); }
+  .land { padding-block: var(--space-2) var(--space-4); --g-cta: 32px; --g-scene: 32px; }
+  .land-scene { --k: .9; }
 }
 @media (min-width: 600px) and (max-height: 760px) {
+  .land { --g-say: 16px; --g-sub: 10px; --g-cta: 28px; --g-scene: 20px; }
   .land-scene { --k: .76; }
-  .land-cta { margin-top: var(--space-6); }
 }
 
 /* Scene two: the ways in, one card in the private pay style. */
@@ -1601,6 +1642,7 @@ body:has(.doc) .site-footer { position: relative; }
 .cm-legal { margin-top: var(--space-1); font-size: 12px; line-height: 18px; color: var(--text-muted); text-align: center; text-wrap: balance; }
 .cm-legal a { color: var(--text-secondary); text-decoration: underline; text-decoration-color: rgba(250, 250, 250, .25); text-underline-offset: 2px; }
 .cm-legal a:hover { color: var(--text-primary); }
+.footer-site { display: none; }
 .footer-legal .footer-x { width: var(--control-md); justify-content: center; margin-right: calc(-1 * var(--space-3)); }
 /* Phones: the credit stays centred on its own row; the four links sit in one centred row beneath it */
 @media (max-width: 419px) {
@@ -1611,6 +1653,20 @@ body:has(.doc) .site-footer { position: relative; }
   .footer-legal-end { grid-area: end; justify-content: flex-start; }
   .footer-legal a { height: 32px; }
   .footer-legal .footer-x { width: 32px; margin-right: 0; }
+}
+/* The smallest phones, and signed-in phones (see .site-nav): Product, Privacy and Docs get their own row here, under the credit */
+@media (max-width: 369px) {
+  :root { --footer-extra: 64px; }
+  .site-footer.has-legal { grid-template-areas: "credit credit" "site site" "start end"; }
+  .site-footer.has-legal .footer-site { display: flex; }
+}
+@media (max-width: 439px) {
+  :root:has(.account-dock .btn-account) { --footer-extra: 64px; }
+  :root:has(.account-dock .btn-account) .site-footer.has-legal { grid-template-areas: "credit credit" "site site" "start end"; }
+  :root:has(.account-dock .btn-account) .site-footer.has-legal .footer-site { display: flex; }
+  .footer-site { grid-area: site; justify-content: center; gap: var(--space-4); }
+  .footer-site a { display: inline-flex; align-items: center; height: 32px; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .01em; color: var(--text-muted); text-decoration: none; white-space: nowrap; }
+  .footer-site a[aria-current="page"] { color: var(--text-secondary); }
 }
 /* Phones: one step down the type scale for the documents and the landing links, so nothing reads oversized.
    Reading text stays 16px (comfortable, and iOS won't zoom). */

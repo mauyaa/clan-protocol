@@ -43,3 +43,21 @@ export function BrandLink({ onNavigate }: { withName?: boolean; onNavigate?: () 
     </Link>
   );
 }
+
+/** The three ways to read about clan, beside the logo in the header: the product, how privacy works, the docs. */
+const NAV = [
+  { href: "/confidential", label: "Product" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/how-money-moves", label: "Docs" },
+] as const;
+
+export function SiteNav({ className = "site-nav" }: { className?: string }) {
+  const path = usePathname();
+  return (
+    <nav className={className} aria-label="clan">
+      {NAV.map((l) => (
+        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}>{l.label}</Link>
+      ))}
+    </nav>
+  );
+}
