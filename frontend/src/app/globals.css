@@ -506,7 +506,9 @@
 /* The credit's changing name: a fixed-height slot, so the footer never shifts as names of different widths come and go */
 .integrations-slot { position: relative; display: inline-flex; align-items: center; justify-content: flex-start; min-width: 92px; height: 18px; overflow: hidden; }
 .integrations-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.integrations-item svg { display: block; flex: none; }
+.integrations-item svg, .integrations-mark { display: block; flex: none; }
+.integrations-item .integrations-invert { height: 12px; filter: invert(1); }
+html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
 /* Landing only: the documents in small print either side of the credit, on the page margins */
 .site-footer.has-legal { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--space-2); align-items: center; padding-inline: max(var(--page-margin), env(safe-area-inset-left, 0px)); }
 .footer-legal { pointer-events: auto; display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding-bottom: 0; }

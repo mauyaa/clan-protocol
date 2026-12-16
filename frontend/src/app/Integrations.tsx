@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
  * and it changes every couple of seconds. Pointing at it or focusing it holds the current one; it links to that
  * platform. Starts on the network the page settles on, so the first thing people read is still true for that page.
  */
-export type Platform = "ethereum" | "monad" | "bnb" | "ens";
+export type Platform = "ethereum" | "monad" | "bnb" | "zama" | "uniswap" | "ens";
 
 type Item = { id: Platform; word: string; href: string; label: string; mark: React.ReactNode };
 
@@ -40,6 +40,16 @@ const ITEMS: Item[] = [
         <path fill="#F0B90B" d="M5.631 3.676 12.001 0l6.367 3.676-2.34 1.358L12 2.716 7.972 5.034l-2.34-1.358Zm12.737 4.636-2.34-1.358L12 9.272 7.972 6.954l-2.34 1.358v2.716l4.026 2.318v4.636L12 19.341l2.341-1.359v-4.636l4.027-2.318V8.312Zm0 7.352v-2.716l-2.34 1.358v2.716l2.34-1.358Zm1.663.96-4.027 2.318v2.717l6.368-3.677V10.63l-2.34 1.358v4.636Zm-2.34-10.63 2.34 1.358v2.716l2.341-1.358V5.994l-2.34-1.358-2.342 1.358ZM9.657 19.926v2.716L12 24l2.341-1.358v-2.716l-2.34 1.358-2.343-1.358Zm-4.027-4.262 2.341 1.358v-2.716l-2.34-1.358v2.716Zm4.027-9.67L12 7.352l2.341-1.358-2.34-1.358-2.343 1.358Zm-5.69 1.358L6.31 5.994 3.968 4.636l-2.34 1.358V8.71l2.34 1.358V7.352Zm0 4.636-2.34-1.358v7.352l6.368 3.677v-2.717l-4.028-2.318v-4.636Z" />
       </svg>
     ),
+  },
+  {
+    id: "zama", word: "", href: "https://www.zama.org", label: "Zama: private amounts are encrypted with the Zama Protocol",
+    // Zama's own wordmark, shown in white for dark backgrounds
+    mark: <Image src="/zama-wordmark.png" alt="" width={70} height={12} className="powered-by-logo integrations-invert" />,
+  },
+  {
+    id: "uniswap", word: "Uniswap", href: "https://uniswap.org", label: "Uniswap: swap what you hold into what you send",
+    // Uniswap's own unicorn, in Uniswap pink
+    mark: <Image src="/uniswap-icon.svg" alt="" width={15} height={16} className="integrations-mark" />,
   },
   {
     id: "ens", word: "ENS", href: "https://ens.domains", label: "ENS: pay people by name",
