@@ -179,22 +179,22 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   const preferredInfo = preferredWallet();
   const mainWallet = lastWallet ?? (preferredInfo ? wallets.find((w) => w.rdns === preferredInfo.rdns) : undefined);
   const otherWallets = wallets.filter((w) => w.rdns !== mainWallet?.rdns);
-  type Row = { key: string; icon: React.ReactNode; label: string; run: () => void };
+  type Row = { key: string; icon: React.ReactNode; label: string; run: () => void; recent?: boolean };
   const walletRow: Row = mainWallet
-    ? { key: "w", icon: <MethodMark mark={{ kind: "wallet", icon: mainWallet.icon }} />, label: mainWallet.name, run: () => pickWallet(mainWallet) }
+    ? { key: "w", icon: <MethodMark mark={{ kind: "wallet", icon: mainWallet.icon }} />, label: mainWallet.name, run: () => pickWallet(mainWallet), recent: !!lastWallet }
     : { key: "w", icon: <MethodMark mark={{ kind: "wallet" }} />, label: "Wallet", run: onAllWallets };
   const emailRow: Row = last?.type === "email"
-    ? { key: "e", icon: <MethodMark mark={{ kind: "email" }} />, label: last.email, run: () => void requestCode(undefined, last.email) }
+    ? { key: "e", icon: <MethodMark mark={{ kind: "email" }} />, label: last.email, run: () => void requestCode(undefined, last.email), recent: true }
     : { key: "e", icon: <MethodMark mark={{ kind: "email" }} />, label: "Email", run: () => { setError(null); setShowEmailForm(true); } };
   const passkeyRow: Row = {
-    key: "p", icon: <MethodMark mark={{ kind: "passkey" }} />, label: "Passkey",
+    key: "p", icon: <MethodMark mark={{ kind: "passkey" }} />, label: "Passkey", recent: last?.type === "passkey",
     run: last?.type === "passkey" ? () => void passkey("use") : () => { setView("passkey"); setError(null); },
   };
   const rows: Row[] = [
     ...(last?.type === "email" ? [emailRow, walletRow, passkeyRow] : last?.type === "passkey" ? [passkeyRow, walletRow, emailRow] : [walletRow, emailRow, passkeyRow]),
     ...(moreWallets ? otherWallets.map((w) => ({ key: w.rdns, icon: <MethodMark mark={{ kind: "wallet", icon: w.icon }} />, label: w.name, run: () => pickWallet(w) })) : []),
     {
-      key: "more", label: "Other wallets",
+      key: "more", label: "Other wallets", recent: last?.type === "all",
       // The other wallets in this browser, shown by their own logos, until they're listed above
       icon: <MethodMark mark={{ kind: "more", icons: moreWallets ? [] : otherWallets.map((w) => w.icon) }} />,
       run: otherWallets.length && !moreWallets ? () => setMoreWallets(true) : onAllWallets,
@@ -243,6 +243,7 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
                       <button type="button" className="cm-way" onClick={r.run} disabled={busy} data-autofocus={i === 0 ? true : undefined}>
                         <span className="cm-way-icon">{r.icon}</span>
                         <span className="cm-way-label">{r.label}</span>
+                        {r.recent && <span className="cm-recent">Last used</span>}
                       </button>
                     </li>
                   ))}
