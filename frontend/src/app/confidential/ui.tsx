@@ -18,7 +18,7 @@ const SOFT = { type: "spring", stiffness: 300, damping: 30 } as const;
 export type Person = { key: string; address: string; name: string };
 
 /**
- * A person, as one of Weep's 100 portraits (see profiles.ts): a back-lit figure, out of focus. Pass `profile` when
+ * A person, as one of clan's 100 portraits (see profiles.ts): a back-lit figure, out of focus. Pass `profile` when
  * several people show together (from assignProfiles) so no two share one.
  */
 export function Avatar({ address, profile, size = 56, ring = true, done = false, label }: { address: string; profile?: number; size?: number; ring?: boolean; done?: boolean; label?: string }) {

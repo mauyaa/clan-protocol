@@ -5,7 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 /**
- * The footer's centre credit: what Weep is built on, one name at a time. Each is the platform's own mark and one word,
+ * The footer's centre credit: what clan is built on, one name at a time. Each is the platform's own mark and one word,
  * and it changes every couple of seconds. Pointing at it or focusing it holds the current one; it links to that
  * platform. Starts on the network the page settles on, so the first thing people read is still true for that page.
  */

@@ -22,7 +22,7 @@ export default function NotFound() {
       <main className="page nf">
         <h1 className="nf-title">This page doesn&apos;t exist</h1>
         <p className="nf-sub">The link may be old or mistyped.</p>
-        <Link href="/" className="btn-connect nf-home">Back to Weep</Link>
+        <Link href="/" className="btn-connect nf-home">Back to clan</Link>
       </main>
 
       <SiteFooter />

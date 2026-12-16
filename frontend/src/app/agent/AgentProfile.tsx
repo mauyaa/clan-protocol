@@ -10,7 +10,7 @@ import { NET } from "../network";
 
 /**
  * The settlement agent, as anyone can check it before money moves: every line below is read live from ENSv2 on
- * Sepolia (and the ERC-8004 registry), nothing is stored by Weep. Any other name can be looked up the same way.
+ * Sepolia (and the ERC-8004 registry), nothing is stored by clan. Any other name can be looked up the same way.
  */
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const when = (s: number | null) => (s ? new Date(s * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "");
@@ -55,7 +55,7 @@ export default function AgentProfileView() {
   if (!NET.ens) {
     return (
       <div className="pay m-wide"><div className="pay-card"><h1 className="m-ask">Settlement agent</h1>
-        <p className="m-quiet">ENS identity runs on the Sepolia deployment of Weep.</p></div></div>
+        <p className="m-quiet">ENS identity runs on the Sepolia deployment of clan.</p></div></div>
     );
   }
 

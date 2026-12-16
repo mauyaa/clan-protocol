@@ -1,6 +1,6 @@
 # API reference
 
-The five server routes the Weep app calls. They run on the website's own server: the base URL is `https://weep-protocol.vercel.app` live, or `http://localhost:3000` locally. Every request and response body is JSON. The routes keep zero data.
+The five server routes the clan app calls. They run on the website's own server: the base URL is `https://weep-protocol.vercel.app` live, or `http://localhost:3000` locally. Every request and response body is JSON. The routes keep zero data.
 
 | Route | Does | Needs |
 |---|---|---|
@@ -89,7 +89,7 @@ Any sender can call this route, but only with a message they've just signed that
 The signed message is built by [`sendMessage`](../frontend/src/app/send-message.ts). It uses the sorted, lowercased emails, joined by `", "`:
 
 ```text
-Weep: reach these people by email
+clan: reach these people by email
 Payments: <WeepPay address, NEXT_PUBLIC_WEEP_PAY>
 Emails: ama@example.com, kai@example.com
 Issued: 2026-10-08T21:00:00.000Z
@@ -104,7 +104,7 @@ const account = privateKeyToAccount(generatePrivateKey()); // any wallet can ask
 const emails = ["ama@example.com", "kai@example.com"];
 const issuedAt = new Date().toISOString();
 const PAY = "0x…"; // the live WeepPay address (NEXT_PUBLIC_WEEP_PAY)
-const message = `Weep: reach these people by email\nPayments: ${PAY}\nEmails: ${[...emails].sort().join(", ")}\nIssued: ${issuedAt}`;
+const message = `clan: reach these people by email\nPayments: ${PAY}\nEmails: ${[...emails].sort().join(", ")}\nIssued: ${issuedAt}`;
 
 const res = await fetch("https://weep-protocol.vercel.app/api/send/wallets", {
   method: "POST",
@@ -191,7 +191,7 @@ Makes sure every person on a business's team has a wallet before they ever sign 
 The signed message, built by [`setupMessage`](../frontend/src/app/setup-message.ts), is:
 
 ```text
-Weep team setup
+clan team setup
 Pool: <pool address, lowercase>
 Emails: <sorted, lowercased emails joined by ", ">
 Issued: <issuedAt>
@@ -216,7 +216,7 @@ Issued: <issuedAt>
 
 ## POST /api/gas
 
-Covers the network fee for someone who signed in with email, so their first payment takes just an email. The route sends 0.1 test MON from Weep's sponsor wallet to the person's own Privy email wallet. The app calls it before a payment, a team setup or a payout, only when that wallet holds less than 0.05 MON.
+Covers the network fee for someone who signed in with email, so their first payment takes just an email. The route sends 0.1 test MON from clan's sponsor wallet to the person's own Privy email wallet. The app calls it before a payment, a team setup or a payout, only when that wallet holds less than 0.05 MON.
 
 **Request**
 

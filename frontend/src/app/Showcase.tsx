@@ -8,7 +8,7 @@ import { Avatar } from "./confidential/ui";
 import { assignProfiles } from "./profiles";
 
 /**
- * What Weep does, one thing at a time, at the top of the money document. Each card shows the thing itself in miniature,
+ * What clan does, one thing at a time, at the top of the money document. Each card shows the thing itself in miniature,
  * not a description of it, and moves on after a few seconds. Segments along the top show where you are and how long
  * is left; tap one to jump. Pointing at it, focusing it or holding a finger on it pauses; swipe or use the arrow keys to
  * move. Reduced motion keeps the same cards and drops the movement.
@@ -38,7 +38,7 @@ const rise = (d: number) => ({ initial: { opacity: 0, y: 8 }, animate: { opacity
 
 const SLIDES: Slide[] = [
   {
-    id: "send", title: "Pay several people at once", line: "Say who gets what in plain words. Weep works out every cent.", href: "/send", cta: "Send",
+    id: "send", title: "Pay several people at once", line: "Say who gets what in plain words. clan works out every cent.", href: "/send", cta: "Send",
     art: (
       <div className="sc-art">
         <motion.span className="sc-chip" {...rise(0.05)}>&ldquo;$60 to Sam, Ama and Kai&rdquo;</motion.span>
@@ -93,7 +93,7 @@ const SLIDES: Slide[] = [
     ),
   },
   {
-    id: "fund", title: "Pay with what you hold", line: "Short on dollars? Weep swaps exactly the shortfall through Uniswap first.", href: "/send", cta: "Send",
+    id: "fund", title: "Pay with what you hold", line: "Short on dollars? clan swaps exactly the shortfall through Uniswap first.", href: "/send", cta: "Send",
     art: (
       <div className="sc-art">
         <motion.span className="sc-chip" {...rise(0.05)}>0.012 ETH</motion.span>
@@ -133,7 +133,7 @@ export default function Showcase() {
   const s = SLIDES[at];
   return (
     <section
-      className="sc" aria-roledescription="carousel" aria-label="What Weep does" tabIndex={0}
+      className="sc" aria-roledescription="carousel" aria-label="What clan does" tabIndex={0}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
       onKeyDown={(e) => { if (e.key === "ArrowRight") go(at + 1); if (e.key === "ArrowLeft") go(at - 1); }}

@@ -3,10 +3,10 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import AgentProfileView from "./AgentProfile";
 
-export const metadata: Metadata = { title: "Settlement agent · Weep" };
+export const metadata: Metadata = { title: "Settlement agent · clan" };
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
 
-/** The Weep settlement agent's identity, read live from ENS: what it does, its registry entry, its accounts. */
+/** The clan settlement agent's identity, read live from ENS: what it does, its registry entry, its accounts. */
 export default function Page() {
   return (
     <>

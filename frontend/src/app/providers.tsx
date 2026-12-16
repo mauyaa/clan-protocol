@@ -13,18 +13,18 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <PrivyProvider
       appId={process.env.NEXT_PUBLIC_PRIVY_APP_ID || "cmujnrzih03xh0dl9k6itwgws"}
       config={{
-        // Weep's own sign-in window: email code, a passkey, or a wallet.
+        // clan's own sign-in window: email code, a passkey, or a wallet.
         loginMethods: ["email", "passkey", "wallet"],
         defaultChain: CHAIN,
         supportedChains: [CHAIN],
         appearance: {
           theme: "#0d0a18",
           accentColor: "#a996ff",
-          logo: "/weep-mark.png", // same cropped mark as everywhere else
+          logo: "/clan-wordmark.png", // the wordmark, drawn from the same face and weight as the header
           landingHeader: "Connect a wallet",
           showWalletLoginFirst: true,
           walletChainType: "ethereum-only",
-          // Used only by the "All wallets" directory (Weep's own window lists installed wallets first):
+          // Used only by the "All wallets" directory (clan's own window lists installed wallets first):
           // installed, the most common, then WalletConnect's searchable directory of 600+ wallets.
           walletList: ["detected_ethereum_wallets", "metamask", "phantom", "coinbase_wallet", "okx_wallet", "rainbow", "wallet_connect"],
         },

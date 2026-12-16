@@ -1,4 +1,4 @@
-// Run with `npm test`. Portraits are how people appear on Weep: every one must exist, a wallet must always look the
+// Run with `npm test`. Portraits are how people appear on clan: every one must exist, a wallet must always look the
 // same, and people shown together must never share a portrait or sit in the same colour.
 import { test } from "node:test";
 import assert from "node:assert/strict";

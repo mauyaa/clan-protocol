@@ -24,7 +24,7 @@ import { friendly } from "../errors";
  *                (WeepPools) with the rule and the team, or updates the pool it already has
  *   4 Live     — the team is ready; customers can tip the team or a person, and the business pays the pool out
  * Every business gets its own pool, owned by the wallet that set it up. Signing in with a wallet that already has
- * a pool lands straight on Live. The first network fee of an email sign-in is covered by Weep.
+ * a pool lands straight on Live. The first network fee of an email sign-in is covered by clan.
  */
 type Group = "floor" | "kitchen" | "bar";
 type Person = { name: string; email: string; group: Group; wallet?: string | null };
@@ -122,7 +122,7 @@ export default function TeamSetup() {
     return () => { live = false; clearInterval(id); document.removeEventListener("visibilitychange", read); };
   }, [stage, poolAt]);
 
-  // Reviewing: has Weep's Chainlink CRE workflow attested this exact description for this business's pool?
+  // Reviewing: has clan's Chainlink CRE workflow attested this exact description for this business's pool?
   useEffect(() => {
     setAttested(null);
     if (stage !== "review" || !address || !POLICY_REGISTRY) return;

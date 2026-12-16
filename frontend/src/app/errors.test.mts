@@ -4,7 +4,7 @@ import { friendly } from "./errors.ts";
 
 const FALLBACK = "Something went wrong. Nothing was sent.";
 
-test("Weep's own sentences pass through", () => {
+test("clan's own sentences pass through", () => {
   assert.equal(friendly(new Error("sam.eth now points to a different wallet. Check it, then send again. Nothing was sent."), FALLBACK),
     "sam.eth now points to a different wallet. Check it, then send again. Nothing was sent.");
 });

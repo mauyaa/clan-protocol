@@ -1,6 +1,6 @@
 # Architecture
 
-How Weep is built: the parts, how money and data move through them, who controls what, and what happens when something fails. It describes the deployed system on Monad testnet as of 8 October 2026.
+How clan is built: the parts, how money and data move through them, who controls what, and what happens when something fails. It describes the deployed system on Monad testnet as of 8 October 2026.
 
 For what each route accepts and returns, see [api.md](api.md). For the plain-language version, see [How money moves](https://weep-protocol.vercel.app/how-money-moves).
 
@@ -12,7 +12,7 @@ flowchart TB
     UI["Next.js pages<br/>/start · /send · /money · /tip<br/>/merchant · /employee · /customer"]
     WAL["Wallet<br/>Privy embedded or the person's own"]
   end
-  subgraph Server["Weep server (Vercel)"]
+  subgraph Server["clan server (Vercel)"]
     SP["/api/send/parse"]
     SW["/api/send/wallets"]
     TP["/api/setup/parse"]
@@ -57,12 +57,12 @@ flowchart TB
 | Merchant Portal | One-prompt team setup, live pool, payout | [`merchant/TeamSetup.tsx`](../frontend/src/app/merchant/TeamSetup.tsx) |
 | Chain access | RPC, explorer, call data, receipts (`transfersIn`), recent arrivals (`receivedRecently`) | [`chain.ts`](../frontend/src/app/chain.ts), [`pay.ts`](../frontend/src/app/pay.ts) |
 | Reading descriptions | One shared Gemini helper: structured JSON, model fallback, one retry, 20-second timeout | [`api/gemini.ts`](../frontend/src/app/api/gemini.ts) |
-| Sign-in | Weep's own window: email code, a passkey (create one, or sign back in), or a wallet; Privy underneath. Email and passkey accounts get a Privy wallet | [`ConnectModal.tsx`](../frontend/src/app/ConnectModal.tsx), [`providers.tsx`](../frontend/src/app/providers.tsx) |
+| Sign-in | clan's own window: email code, a passkey (create one, or sign back in), or a wallet; Privy underneath. Email and passkey accounts get a Privy wallet | [`ConnectModal.tsx`](../frontend/src/app/ConnectModal.tsx), [`providers.tsx`](../frontend/src/app/providers.tsx) |
 | WeepPay | `pay(to[], amounts[], total, expectedFee, ref)`: exact, all at once, ≤ 100 recipients, 0.3% fee on top (fixed at deployment), ownerless | [`WeepPay.sol`](../contracts/contracts/WeepPay.sol) |
 | WeepPools | Gives every business its own pool: `create(split, team)` clones TipPool, one per owner, at an address known in advance (`predict`). Holds the token, fee rate (0.5%) and fee recipient every pool copies. Ownerless | [`WeepPools.sol`](../contracts/contracts/WeepPools.sol) |
 | TipPool | One business's pool: `tipIndividual(name, expectedWallet, amount, expectedFee)`, `tipTeam(amount, expectedFee)`, `payoutTeam()` (anyone), `configure` (owner: split and team in one call). Team capped at 100; token-moving functions guarded against re-entry | [`TipPool.sol`](../contracts/contracts/TipPool.sol) |
 | Business links | Table codes and links carry the business's pool (`/customer?pool=0x…`); checked against WeepPools before use and remembered on the device | [`pool-link.ts`](../frontend/src/app/pool-link.ts) |
-| First-fee cover | An email wallet that's low on MON gets 0.1 test MON from Weep's sponsor wallet before its first transaction | [`gas.ts`](../frontend/src/app/gas.ts), [`api/gas`](../frontend/src/app/api/gas/route.ts) |
+| First-fee cover | An email wallet that's low on MON gets 0.1 test MON from clan's sponsor wallet before its first transaction | [`gas.ts`](../frontend/src/app/gas.ts), [`api/gas`](../frontend/src/app/api/gas/route.ts) |
 
 ## Flows
 
@@ -72,7 +72,7 @@ flowchart TB
 sequenceDiagram
   actor S as Sender
   participant UI as Send page
-  participant API as Weep server
+  participant API as clan server
   participant G as Gemini
   participant P as Privy
   participant W as Sender's wallet
@@ -88,7 +88,7 @@ sequenceDiagram
     UI->>API: POST /api/gas (Privy session)
     API-->>W: 0.1 test MON from the sponsor wallet
   end
-  UI->>W: sign "Weep: reach these people by email…"
+  UI->>W: sign "clan: reach these people by email…"
   UI->>API: POST /api/send/wallets (emails, signature)
   API->>P: get or create each email's wallet
   API-->>UI: email → wallet
@@ -109,12 +109,12 @@ sequenceDiagram
 
 1. **Set up** (Merchant Portal). Any business can do this; each gets its own pool.
    1. `/api/setup/parse` reads the team description: names, emails, groups and split.
-   2. The business reviews it. If Weep's Chainlink CRE workflow has attested this exact description for this pool, and the review still matches, the card says *Read by Chainlink CRE · attested on Monad* (see [Chainlink CRE](#chainlink-cre)).
+   2. The business reviews it. If clan's Chainlink CRE workflow has attested this exact description for this pool, and the review still matches, the card says *Read by Chainlink CRE · attested on Monad* (see [Chainlink CRE](#chainlink-cre)).
    3. `/api/setup/wallets` creates wallets for every email. The request names the pool and is signed by its owner, or, before it exists, by the wallet whose pool `WeepPools.predict` puts at that address. The server checks both on Monad.
    4. One confirmation: `WeepPools.create(split, names, wallets, groups)` the first time, or `TipPool.configure(...)` to change it later.
    5. The live screen shows the table code: `/customer?pool=<the business's pool>`.
-2. **Tip a person** (Customer, opened from that code). The page checks with WeepPools that the pool is real and reads its fee. The guest sees the 0.5% fee, approves exactly the tip plus the fee, and `tipIndividual(name, wallet, amount, fee)` moves the tip straight to that person and the fee to Weep. The tip always goes to the wallet the guest saw, with the fee they reviewed.
-3. **Tip the team** (Customer). The guest approves the tip plus the fee, and `tipTeam(amount, fee)` moves the tip into the business's pool and the fee to Weep.
+2. **Tip a person** (Customer, opened from that code). The page checks with WeepPools that the pool is real and reads its fee. The guest sees the 0.5% fee, approves exactly the tip plus the fee, and `tipIndividual(name, wallet, amount, fee)` moves the tip straight to that person and the fee to clan. The tip always goes to the wallet the guest saw, with the fee they reviewed.
+3. **Tip the team** (Customer). The guest approves the tip plus the fee, and `tipTeam(amount, fee)` moves the tip into the business's pool and the fee to clan.
 4. **Pay out** (Merchant Portal, or anyone from the table code's *Split details*). Anyone can call `payoutTeam()`; it always pays the saved team.
    - The pool is split by policy among groups that have people.
    - Each group's share is split evenly within the group.
@@ -122,7 +122,7 @@ sequenceDiagram
 
 ### Receiving
 
-My money and the Employee Dashboard poll every 4 seconds while the tab is visible. Each poll reads the wallet's AUSD balance and the `Transfer` events into it over the last ~100 blocks, which is the public RPC's log window. Block timestamps give each payment's time. Payments seen are remembered on the device, so the list survives reloads. If the sender is a Weep pool (checked with WeepPools), the payment is labelled "team tips". A tab that comes back into view reads at once instead of waiting for the next poll.
+My money and the Employee Dashboard poll every 4 seconds while the tab is visible. Each poll reads the wallet's AUSD balance and the `Transfer` events into it over the last ~100 blocks, which is the public RPC's log window. Block timestamps give each payment's time. Payments seen are remembered on the device, so the list survives reloads. If the sender is a clan pool (checked with WeepPools), the payment is labelled "team tips". A tab that comes back into view reads at once instead of waiting for the next poll.
 
 ## Amount rules
 
@@ -156,12 +156,12 @@ The registry is a public record of each team setup; the business saves its team 
 | WeepPay | Moves a sender's AUSD within the allowance they gave, in the payment they signed. Ownerless, fixed and open to read |
 | A business (pool owner) | Sets its own pool's team and split, and updates them once waiting team tips are paid out |
 | Anyone | Pays a pool out, always to the saved team by the saved split |
-| Weep (fee recipient) | Receives the fee set at deployment |
+| clan (fee recipient) | Receives the fee set at deployment |
 | WeepPools | Creates one pool per business, owned by that business. Ownerless |
-| Weep server | Asks Privy for wallets for emails a signer named; reads text with Gemini; sends 0.1 test MON to a signed-in person's own email wallet when it's low. Every transaction is signed by the person in their own wallet |
+| clan server | Asks Privy for wallets for emails a signer named; reads text with Gemini; sends 0.1 test MON to a signed-in person's own email wallet when it's low. Every transaction is signed by the person in their own wallet |
 | Privy | Creates and links non-custodial wallets to emails, and runs sign-in. Each person holds their own wallet |
 | Chainlink Forwarder | Writes a DON-signed policy record to WeepPolicyRegistry, checked by the pool's rules |
-| Gemini | Drafts rows from text. Weep's code does the maths, and the person approves |
+| Gemini | Drafts rows from text. clan's code does the maths, and the person approves |
 
 Protections on the server routes:
 
@@ -177,7 +177,7 @@ Protections on the server routes:
 | Gemini busy | Each model gets one retry after a short pause, then the next model takes over, with an option to add people by hand | Stays with them |
 | Running locally before adding server keys | Send lets you add people yourself, and email payments show how to switch them on | Stays with them |
 | Email lookup slow | A message inviting them to try again | Stays with them |
-| MON needed for fees | Email wallets: Weep covers it ("Covering the network fee"). Other wallets: the faucet opens, with a note | Stays with them until the fee is ready |
+| MON needed for fees | Email wallets: clan covers it ("Covering the network fee"). Other wallets: the faucet opens, with a note | Stays with them until the fee is ready |
 | A table code from elsewhere | A message that this code is for a different pool | Stays with them |
 | A different network | "Switch to Monad at the top, then send." | Stays with them |
 | Wallet prompt cancelled | A note that the payment was cancelled | Stays with them |
@@ -186,7 +186,7 @@ Protections on the server routes:
 
 ## Data
 
-Weep's server keeps zero data. Privy holds sign-in emails and their wallets. Monad holds payments and business teams (first names, wallets, groups). The browser keeps a few conveniences in local storage. The full inventory, purposes and retention are in the [Privacy notice](https://weep-protocol.vercel.app/privacy).
+clan's server keeps zero data. Privy holds sign-in emails and their wallets. Monad holds payments and business teams (first names, wallets, groups). The browser keeps a few conveniences in local storage. The full inventory, purposes and retention are in the [Privacy notice](https://weep-protocol.vercel.app/privacy).
 
 ## Decisions
 

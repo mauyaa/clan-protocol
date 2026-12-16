@@ -6,7 +6,7 @@ import { parseInteropList, sameAsset, toInterop, type Interop } from "./interop"
 export { parseInteropList, sameAsset, toInterop, type Interop };
 
 /**
- * ENS on Weep: who is being paid, and who is settling.
+ * ENS on clan: who is being paid, and who is settling.
  *
  * Every name is read live from ENSv2 on Sepolia through the Universal Resolver. Nothing here is hard-coded per name:
  *   addr                                     where the payout goes
@@ -84,7 +84,7 @@ export async function resolveRecipient(name: string): Promise<Recipient> {
   return { name: name.toLowerCase(), address, preference, fit, rank: idx >= 0 ? idx + 1 : null };
 }
 
-/** "USDC on Sepolia", "ETH on Base", or the raw token when it isn't one Weep knows. */
+/** "USDC on Sepolia", "ETH on Base", or the raw token when it isn't one clan knows. */
 export function describeAsset(p: Interop) {
   const chain = p.chainId === BigInt(11155111) ? "Sepolia" : p.chainId === BigInt(1) ? "Ethereum" : p.chainId === BigInt(8453) ? "Base"
     : p.chainId === BigInt(84532) ? "Base Sepolia" : p.chainId === BigInt(10143) ? "Monad testnet" : `chain ${p.chainId}`;
@@ -205,7 +205,7 @@ export async function readAgent(name: string, agentId = AGENT_ID): Promise<Agent
   };
 }
 
-/** Whether an address is one of the agent's proven accounts (used to show who Weep's fee goes to). */
+/** Whether an address is one of the agent's proven accounts (used to show who clan's fee goes to). */
 export const provenAccount = (p: AgentProfile | null, address: string | null | undefined) =>
   Boolean(p && address && isAddress(address) && p.accounts.some((a) => a.verified && a.address.toLowerCase() === address.toLowerCase()));
 

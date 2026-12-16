@@ -22,7 +22,7 @@ export type WalletState = {
   signTyped: ((data: TypedData) => Promise<`0x${string}`>) | null;
   /** How they signed in: their email, or their wallet's name. */
   via: string | null;
-  /** For email sign-ins: the Privy session token, which lets Weep cover their first network fee. */
+  /** For email sign-ins: the Privy session token, which lets clan cover their first network fee. */
   token: (() => Promise<string | null>) | null;
 };
 
@@ -43,7 +43,7 @@ export function useWallet(): WalletState {
   );
 }
 
-/** Open Weep's sign-in window (loads the wallet stack first if it isn't loaded yet). */
+/** Open clan's sign-in window (loads the wallet stack first if it isn't loaded yet). */
 export function requestConnect() {
   window.dispatchEvent(new Event("weep:connect"));
 }

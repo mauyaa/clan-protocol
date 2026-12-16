@@ -1,19 +1,19 @@
-# ENS in Weep (Sepolia build)
+# ENS in clan (Sepolia build)
 
-ENS is how Weep knows **who is being paid, and how**, and how anyone can check **who is settling**. Everything is read live from ENSv2 on Ethereum Sepolia through the Universal Resolver (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`); nothing is hard-coded per name. Code: [`frontend/src/app/ens.ts`](../frontend/src/app/ens.ts), [`interop.ts`](../frontend/src/app/interop.ts).
+ENS is how clan knows **who is being paid, and how**, and how anyone can check **who is settling**. Everything is read live from ENSv2 on Ethereum Sepolia through the Universal Resolver (`0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe`); nothing is hard-coded per name. Code: [`frontend/src/app/ens.ts`](../frontend/src/app/ens.ts), [`interop.ts`](../frontend/src/app/interop.ts).
 
-ENSIP-25, 26, 28 and 31 are **Draft** proposals. Weep follows their published text as of December 2026.
+ENSIP-25, 26, 28 and 31 are **Draft** proposals. clan follows their published text as of December 2026.
 
 ## Recipients
 
-A recipient's contact can be an email, a wallet or an ENS name. For a name, Weep reads:
+A recipient's contact can be an email, a wallet or an ENS name. For a name, clan reads:
 
 | Record | Kind | Used for |
 |---|---|---|
 | `addr` | address | The wallet the share is paid to |
 | `payment-preference` | data (ENSIP-24), ENSIP-31 | Whether the name accepts this payout's asset on this chain |
 
-`payment-preference` is a run of ERC-7930 interoperable addresses, most preferred first. Weep builds the payout's own entry (USDC on chain 11155111) and looks for it:
+`payment-preference` is a run of ERC-7930 interoperable addresses, most preferred first. clan builds the payout's own entry (USDC on chain 11155111) and looks for it:
 
 - **listed** → "takes USDC", with its rank;
 - **no record** → paid as usual (ENSIP-31: absence doesn't mean the asset isn't accepted);

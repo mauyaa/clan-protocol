@@ -10,8 +10,8 @@ import DocSpy from "./DocSpy";
  * section in full. On wide screens the contents become a side rail that stays in view and marks where you are.
  * The canonical text lives in these pages; the README links here.
  */
-export const DOC_UPDATED = "10 October 2026";
-export const DOC_VERSION = "1.4";
+export const DOC_UPDATED = "16 December 2026";
+export const DOC_VERSION = "1.5";
 export const REPO = "https://github.com/Joseph-hackathon/Weep-Protocol";
 /** Where people reach the team. One place, so it can be changed once. */
 export const CONTACT = `${REPO}/issues`;
@@ -36,7 +36,7 @@ type Props = {
   lead: string;
   /** The short version, shown first (a layered notice): a few plain statements, each with one line of detail */
   glance: { title: string; text: string }[];
-  /** Optional: shown between the heading and the short version (How money moves leads with what Weep does) */
+  /** Optional: shown between the heading and the short version (How money moves leads with what clan does) */
   showcase?: React.ReactNode;
   children: React.ReactNode;
 };
@@ -62,7 +62,7 @@ export default function DocPage({ path, title, lead, glance, showcase, children 
         <div className="page doc">
           <article className="doc-layout">
             <header className="doc-head">
-              <nav className="side-switch doc-switch" aria-label="Weep documents">
+              <nav className="side-switch doc-switch" aria-label="clan documents">
                 {DOCS.map((d) => (
                   <Link key={d.href} href={d.href} className="side-option" aria-current={d.href === path ? "page" : undefined}>
                     {d.href === path && <span className="side-thumb" aria-hidden />}

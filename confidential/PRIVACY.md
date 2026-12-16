@@ -1,10 +1,10 @@
 # Privacy model
 
-What Weep's private payouts keep secret, from whom, and what they don't. Everything here is enforced by the contract ([`WeepConfidentialPay.sol`](src/WeepConfidentialPay.sol)) and Zama's access control list (ACL), and each row is checked by a test ([`test/WeepConfidentialPay.t.sol`](test/WeepConfidentialPay.t.sol)) and by the live run ([`evidence/bsc-testnet-e2e.md`](evidence/bsc-testnet-e2e.md)).
+What clan's private payouts keep secret, from whom, and what they don't. Everything here is enforced by the contract ([`WeepConfidentialPay.sol`](src/WeepConfidentialPay.sol)) and Zama's access control list (ACL), and each row is checked by a test ([`test/WeepConfidentialPay.t.sol`](test/WeepConfidentialPay.t.sol)) and by the live run ([`evidence/bsc-testnet-e2e.md`](evidence/bsc-testnet-e2e.md)).
 
 ## Would it break if the data were public?
 
-Yes. A team payout made in public tells everyone, permanently, what each person is paid. That includes the people being paid alongside you, a competing employer, and anyone who ever learns your address. Salaries, bonuses, tip shares and prize splits are exactly the numbers people keep private off-chain. On a public chain Weep could only offer them in the open, and most teams wouldn't use it. Encrypted amounts are the condition for the product to exist on-chain at all.
+Yes. A team payout made in public tells everyone, permanently, what each person is paid. That includes the people being paid alongside you, a competing employer, and anyone who ever learns your address. Salaries, bonuses, tip shares and prize splits are exactly the numbers people keep private off-chain. On a public chain clan could only offer them in the open, and most teams wouldn't use it. Encrypted amounts are the condition for the product to exist on-chain at all.
 
 ## Who can open what
 
@@ -25,15 +25,15 @@ Tests that prove each ❌: `test_pay_happyPath_eachSeesOnlyTheirOwn` (co-recipie
 
 ## What stays public, by design
 
-- **Addresses.** Who paid whom is visible, here and in the token's own `ConfidentialTransfer` events. Weep is confidential, not anonymous. Hiding the graph needs stealth addresses or a mixer, which is out of scope and legally different.
+- **Addresses.** Who paid whom is visible, here and in the token's own `ConfidentialTransfer` events. clan is confidential, not anonymous. Hiding the graph needs stealth addresses or a mixer, which is out of scope and legally different.
 - **Head count and timing.** The number of recipients and when the payout happened.
 - **That a payout happened.** A held payout still sends an encrypted zero to every row, so it costs the same, emits the same events and looks the same as a paid one. Observers cannot tell paid from held.
 
 ## What never leaves the browser in plain form
 
-- The payout sentence and every amount. On the private page, sentences are read by fixed rules on the device ([`parse.ts`](../frontend/src/app/confidential/parse.ts)). The rest of Weep uses a model to read sentences; the private page does not, so no amount reaches any server, model or analytics.
+- The payout sentence and every amount. On the private page, sentences are read by fixed rules on the device ([`parse.ts`](../frontend/src/app/confidential/parse.ts)). The rest of clan uses a model to read sentences; the private page does not, so no amount reaches any server, model or analytics.
 - Amounts are encrypted by Zama's SDK in the browser, with one zero-knowledge proof per payout that binds them to this wallet and this contract. Nobody can replay the ciphertext from another wallet: `FHE.fromExternal` rejects it (`test_proofBoundToSender_rejectsReplayByAnotherWallet`).
-- Opened values are shown on screen only. They are never sent anywhere or written to storage by Weep. Zama's SDK caches decryptions in the browser's own IndexedDB, per wallet.
+- Opened values are shown on screen only. They are never sent anywhere or written to storage by clan. Zama's SDK caches decryptions in the browser's own IndexedDB, per wallet.
 
 ## Least privilege, line by line
 

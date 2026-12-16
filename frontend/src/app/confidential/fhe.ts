@@ -7,12 +7,12 @@ import type { ChainSpec, Eip1193 } from "../wallet-store";
 import { WEEP_CONFIDENTIAL_PAY_ABI as ABI } from "./abi";
 
 /**
- * Weep's private payouts on BNB Smart Chain testnet, through the Zama Protocol.
+ * clan's private payouts on BNB Smart Chain testnet, through the Zama Protocol.
  *
  * Every amount is encrypted here, in the browser, by Zama's SDK before it is sent; the chain only ever holds
  * ciphertext handles. Reading a number back needs the wallet's signature and the contract's permission for that
  * wallet, checked by Zama's key management network: a recipient can open their own amount and nothing else.
- * Nothing on this page calls Weep's servers or any model.
+ * Nothing on this page calls clan's servers or any model.
  */
 const env = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 const RPC = env(process.env.NEXT_PUBLIC_BSC_TESTNET_RPC) ?? "https://bsc-testnet.bnbchain.org";
@@ -64,7 +64,7 @@ export type Session = {
   wait: (hash: Hex) => Promise<{ status: "success" | "reverted"; logs: { address: Address; data: Hex; topics: readonly Hex[] }[] }>;
 };
 
-/** Starts Zama's SDK for this wallet. Loaded only here, on demand: the rest of Weep never downloads it. */
+/** Starts Zama's SDK for this wallet. Loaded only here, on demand: the rest of clan never downloads it. */
 export async function openSession(provider: Eip1193, address: Address): Promise<Session> {
   const [{ ZamaSDK }, { createConfig }, { web }, { bscTestnet }] = await Promise.all([
     import("@zama-fhe/sdk"),
@@ -169,7 +169,7 @@ export async function getTestDollars(s: Session, amount: bigint, onStep: (step: 
 }
 
 /**
- * Everything a first-time payer needs, in one press: test dollars, wrapped into cUSDC, Weep allowed to move them,
+ * Everything a first-time payer needs, in one press: test dollars, wrapped into cUSDC, clan allowed to move them,
  * and deposited (encrypted) into their private balance. Steps already done are skipped.
  */
 export async function addTestMoney(s: Session, amount: bigint, onStep: (n: number, of: number) => void) {

@@ -8,7 +8,7 @@ const noop = () => () => {};
 const shown = (link: string) => link.replace(/^https?:\/\//, "").replace(/0x[0-9a-fA-F]{40}/g, (a) => `${a.slice(0, 6)}…${a.slice(-4)}`);
 
 /**
- * A Weep link as a QR code: the code, the link on one line, anything that edits the link (`children`), and one
+ * A clan link as a QR code: the code, the link on one line, anything that edits the link (`children`), and one
  * even row of actions (share where the device can, copy, save a print-ready image).
  * `path` is the page and its address part, e.g. `/send?to=0x…&name=Sam`.
  */
@@ -30,13 +30,13 @@ export default function QrLink({ path, name, label, children }: { path: string; 
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
-  const share = () => { navigator.share?.({ title: `Pay ${name} · Weep`, url: link }).catch(() => {}); };
+  const share = () => { navigator.share?.({ title: `Pay ${name} · clan`, url: link }).catch(() => {}); };
   const download = async () => {
     const QR = await import("qrcode");
     const url = await QR.toDataURL(link, { width: 1024, margin: 2, errorCorrectionLevel: "M" });
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${name.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "weep"}-qr.png`;
+    a.download = `${name.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "clan"}-qr.png`;
     a.click();
   };
   return (

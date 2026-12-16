@@ -1,6 +1,6 @@
 # Benchmarks
 
-What Weep's main transactions cost and how long they take on Monad, measured with real transactions against the live contracts.
+What clan's main transactions cost and how long they take on Monad, measured with real transactions against the live contracts.
 
 ## Setup
 

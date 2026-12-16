@@ -2,7 +2,7 @@ import { encodeFunctionData, keccak256, parseAbi, toHex } from "viem";
 
 /**
  * WeepPay on Monad testnet: one payment to many people, each with an exact amount, in one transaction that
- * lands in full or not at all. Weep's fee (fixed in the contract) is paid on top by the sender; the contract
+ * lands in full or not at all. clan's fee (fixed in the contract) is paid on top by the sender; the contract
  * holds no money (contracts/contracts/WeepPay.sol). Set per deployment with NEXT_PUBLIC_WEEP_PAY; a production
  * build without it stops (next.config.ts).
  */

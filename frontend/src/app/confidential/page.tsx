@@ -5,10 +5,10 @@ import ConfidentialLoader from "./ConfidentialLoader";
 
 const DESCRIPTION = "Pay your team in one transaction without putting anyone's amount on-chain. Encrypted with the Zama Protocol on BNB Smart Chain.";
 export const metadata: Metadata = {
-  title: "Private payouts · Weep",
+  title: "Private payouts · clan",
   description: DESCRIPTION,
-  openGraph: { title: "Weep private payouts", description: DESCRIPTION },
-  twitter: { title: "Weep private payouts", description: DESCRIPTION },
+  openGraph: { title: "clan private payouts", description: DESCRIPTION },
+  twitter: { title: "clan private payouts", description: DESCRIPTION },
 };
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
 

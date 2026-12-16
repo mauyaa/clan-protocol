@@ -1,8 +1,8 @@
-# Weep private payouts
+# clan private payouts
 
 **Pay your team in one transaction. Nobody else sees the amounts.**
 
-Weep works out every share to the cent, encrypts each amount in the payer's browser with the [Zama Protocol](https://docs.zama.org), and pays everyone at once in confidential USDC on BNB Smart Chain. The contract checks the payer's treasury, budget and reserve without ever seeing a number. Each person can open only what they were paid; a named auditor can open the total and nothing else.
+clan works out every share to the cent, encrypts each amount in the payer's browser with the [Zama Protocol](https://docs.zama.org), and pays everyone at once in confidential USDC on BNB Smart Chain. The contract checks the payer's treasury, budget and reserve without ever seeing a number. Each person can open only what they were paid; a named auditor can open the total and nothing else.
 
 [Open the app](https://weep-protocol.vercel.app/confidential) · [Privacy model](PRIVACY.md) · [Threat model](THREAT_MODEL.md) · [Live run with transactions](evidence/bsc-testnet-e2e.md) · [Contract](src/WeepConfidentialPay.sol)
 
@@ -63,7 +63,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor Payer
-  participant App as Weep (browser)
+  participant App as clan (browser)
   participant Pay as WeepConfidentialPay
   participant Token as cUSDC
   actor Ama as Recipient
@@ -146,11 +146,11 @@ What's done: no admin keys, re-entrancy guards, actual-amount accounting, bounde
 
 1. **Now:** private group payouts with encrypted budget and reserve, recipient and auditor views.
 2. **Next:** recurring private payroll (same recipients, monthly), CSV import, and per-auditor scopes over a date range.
-3. **Then:** private tip pools for Weep's business side, where staff see their own share and the owner sees the total.
+3. **Then:** private tip pools for clan's business side, where staff see their own share and the owner sees the total.
 
 ## Business model
 
-The same as Weep's public side: a small fee on each payout, shown before signing and paid on top so recipients get 100%. Private payouts are the premium tier, for teams whose pay must not be public.
+The same as clan's public side: a small fee on each payout, shown before signing and paid on top so recipients get 100%. Private payouts are the premium tier, for teams whose pay must not be public.
 
 ## License
 

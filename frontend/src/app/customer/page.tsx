@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import TipFlow from "./TipFlow";
 
-export const metadata: Metadata = { title: "Leave a tip · Weep" };
+export const metadata: Metadata = { title: "Leave a tip · clan" };
 // resizes-content: if a phone keyboard ever opens, the page shrinks above it instead of being covered.
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
 

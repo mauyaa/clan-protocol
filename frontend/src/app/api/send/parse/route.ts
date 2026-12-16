@@ -37,7 +37,7 @@ const schema: ResponseSchema = {
   required: ["total", "rows", "questions"],
 };
 
-const instructions = `You turn someone's description of a payment into rows, for Weep. You never calculate amounts.
+const instructions = `You turn someone's description of a payment into rows, for clan. You never calculate amounts.
 - One row per person, in the order written. Use their name as written. Copy emails, 0x wallet addresses and ENS names (anything ending in .eth) exactly; if none is given, leave contact empty.
 - mode "fixed" when an exact dollar amount is stated for that person; "percent" when a share like "half" (50) or "30%" is stated; "equal" when they share what's left equally, or when no rule is given.
 - "The first five get $200" means those five rows are fixed at 200. "Divide the rest equally among the others" means those rows are equal.
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
       value: Math.max(0, Number(r.value) || 0),
     })).filter((r) => r.name);
     const questions = (data.questions ?? []).map(String).filter(Boolean).slice(0, 4);
-    if ((data.rows ?? []).length > MAX_ROWS) questions.push(`Weep pays up to ${MAX_ROWS} people at once. Split the rest into another payment.`);
+    if ((data.rows ?? []).length > MAX_ROWS) questions.push(`clan pays up to ${MAX_ROWS} people at once. Split the rest into another payment.`);
     return NextResponse.json({ total: Math.max(0, Number(data.total) || 0), rows, questions } satisfies SendDraft);
   } catch (e) {
     console.error("send/parse", e);

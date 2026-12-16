@@ -5,8 +5,8 @@ import { NET } from "./network";
 import type { WalletState } from "./wallet-bridge";
 
 /**
- * Makes sure a wallet can pay Monad's network fee before Weep asks it to send anything.
- * Enough MON already: carry on. An email wallet that's short: Weep covers it (POST /api/gas, from Weep's
+ * Makes sure a wallet can pay Monad's network fee before clan asks it to send anything.
+ * Enough MON already: carry on. An email wallet that's short: clan covers it (POST /api/gas, from clan's
  * sponsor wallet), and this waits until it lands. Anything else, or if covering isn't switched on: false, and
  * the page points to Monad's faucet.
  */

@@ -23,7 +23,7 @@ type Props = {
 };
 
 /**
- * Weep's sign-in: email, a passkey, or a wallet. One title row (manual §8.4), one column,
+ * clan's sign-in: email, a passkey, or a wallet. One title row (manual §8.4), one column,
  * one primary action. Desktop: a compact centred dialog. Phones: a bottom sheet.
  */
 export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
@@ -155,7 +155,7 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
     } catch {
       setError(mode === "create"
         ? "The passkey wasn't created. The prompt may have been closed. Try again."
-        : "That didn't sign you in. If you're new to Weep, choose Create a passkey.");
+        : "That didn't sign you in. If you're new to clan, choose Create a passkey.");
     }
     setBusy(false);
   };

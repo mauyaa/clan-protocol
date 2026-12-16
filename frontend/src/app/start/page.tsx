@@ -4,4 +4,4 @@ import type { Metadata } from "next";
 // flower → cards hand-off can run in place (Hero.tsx); visiting it directly opens straight on the cards.
 export { default, viewport } from "../page";
 
-export const metadata: Metadata = { title: "Get started · Weep" };
+export const metadata: Metadata = { title: "Get started · clan" };

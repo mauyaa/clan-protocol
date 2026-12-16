@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import TipScan from "./TipScan";
 
-export const metadata: Metadata = { title: "Tip · Weep" };
+export const metadata: Metadata = { title: "Tip · clan" };
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
 
 /** Tip: scan a code or paste a link, and land exactly where it points. */

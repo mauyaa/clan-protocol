@@ -3,7 +3,7 @@ import { NET } from "./network";
 
 /**
  * Funding a payout through the Uniswap Trading API: when the payer doesn't hold enough of the payout token,
- * Weep quotes the exact shortfall (EXACT_OUTPUT) from an asset they do hold, the payer signs the swap, and the
+ * clan quotes the exact shortfall (EXACT_OUTPUT) from an asset they do hold, the payer signs the swap, and the
  * payout only unlocks once the swapped balance is confirmed on-chain. Two transactions, never one: the swap
  * (Fund), then WeepPay (Settle). Calls go through /api/fund so the API key stays on the server.
  */
@@ -64,13 +64,13 @@ async function call<T>(step: string, body: Record<string, unknown>): Promise<T> 
 
 const ERRORS: Record<string, string> = {
   "not-configured": "Funding through Uniswap isn't switched on for this deployment.",
-  "not-allowed": "That asset isn't on Weep's funding list.",
+  "not-allowed": "That asset isn't on clan's funding list.",
   NoRouteFoundError: "Uniswap found no route for this pair on this network right now.",
   QuoteAmountTooLowError: "That amount is too small to quote.",
   UnsupportedTokenError: "Uniswap doesn't support that token here.",
   UpstreamTimeoutError: "Uniswap took too long to answer. Try again.",
   "rate-limited": "Too many quotes in a short time. Wait a moment, then try again.",
-  forbidden: "Funding only works from Weep itself.",
+  forbidden: "Funding only works from clan itself.",
 };
 export const fundError = (code?: string) => (code && ERRORS[code]) || "Uniswap couldn't quote this just now. Try again.";
 

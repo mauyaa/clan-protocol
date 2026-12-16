@@ -1,4 +1,4 @@
-# Weep on Chainlink CRE
+# clan on Chainlink CRE
 
 A business describes its team in plain words. A [Chainlink Runtime Environment](https://docs.chain.link/cre) (CRE) workflow reads the description with Gemini and checks the answer by the tip pool's own rules. It then writes the result to Monad, as a report signed by the Chainlink network. The Merchant Portal shows **Read by Chainlink CRE · attested on Monad** on the review card when the business's review matches that record.
 

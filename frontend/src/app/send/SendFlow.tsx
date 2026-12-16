@@ -102,7 +102,7 @@ export default function SendFlow() {
   const [resolved, setResolved] = useState<Record<string, string>>({}); // email → wallet
   const [receipt, setReceipt] = useState<{ hash: string; totalCents: number; lines: { name: string; ens?: string | null; wallet: string; cents: number }[]; moved: Moved[]; swap?: string | null } | null>(null);
   const [pendingHash, setPendingHash] = useState<string | null>(null);
-  // Weep's fee on payments, read from WeepPay: shown before signing, paid on top, so everyone gets 100%
+  // clan's fee on payments, read from WeepPay: shown before signing, paid on top, so everyone gets 100%
   const [fee, setFee] = useState<Fee | null>(null);
   useEffect(() => { readFee(PAY).then(setFee).catch(() => {}); }, []);
   // The token this WeepPay settles in, fixed at deployment: every payout and every swap must end in exactly it
@@ -180,7 +180,7 @@ export default function SendFlow() {
   // A real problem (amounts over the total, percentages over 100%, money left unassigned) gets the amber line.
   const unfinished = !rows.length || unnamed >= 0 || unreachable >= 0 || nameIssue?.kind === "wait" || Boolean(p.issue?.startsWith("Enter how much")) || p.issue === "Add someone to pay.";
   const busy = phase !== "idle" && phase !== "pending";
-  /** A transfer to Weep's fee recipient, as recorded in the transaction (not a payment to a person). */
+  /** A transfer to clan's fee recipient, as recorded in the transaction (not a payment to a person). */
   const isFee = (m: Moved) => Boolean(fee && m.to.toLowerCase() === fee.recipient);
 
   const edit = (key: number, patch: Partial<Row>) => setPeople((list) => list.map((x) => (x.key === key ? { ...x, ...patch } : x)));
@@ -251,9 +251,9 @@ export default function SendFlow() {
       }
       const lines = rows.map((r, i) => ({ name: r.name, ens: isName(r.contact) ? r.contact.toLowerCase() : null, wallet: walletOf(r.contact, map), cents: p.cents[i] }));
       const amounts = lines.map((l) => BigInt(l.cents) * CENT);
-      if (!fee) throw new Error("Still reading Weep's fee. Try again in a moment. Nothing was sent.");
+      if (!fee) throw new Error("Still reading clan's fee. Try again in a moment. Nothing was sent.");
       const feeUnits = feeOn(BigInt(p.totalCents) * CENT, fee);
-      const need = BigInt(p.totalCents) * CENT + feeUnits; // everyone's amounts, plus Weep's fee on top
+      const need = BigInt(p.totalCents) * CENT + feeUnits; // everyone's amounts, plus clan's fee on top
 
       if (payToken && payToken !== AUSD.toLowerCase()) throw new Error(`This deployment's WeepPay settles in a different token from ${NET.token.symbol}. Nothing was sent.`);
       const balance = await ausdBalance(address);
@@ -344,7 +344,7 @@ export default function SendFlow() {
   /**
    * Fund, step 2, once the payer has reviewed the quote: Permit2 approval if the asset needs it, the permit
    * signature if the quote asks for one, the swap itself, then a balance check. Only when the swapped balance
-   * covers every share plus Weep's fee does the payout carry on, as its own transaction.
+   * covers every share plus clan's fee does the payout carry on, as its own transaction.
    */
   const runFund = async () => {
     if (!fund || !address || !wallet.send || !wallet.signTyped) return;
@@ -365,7 +365,7 @@ export default function SendFlow() {
         const max = q.quote.input?.maximumAmount ?? q.quote.input?.amount ?? "0";
         const { approval } = await checkApproval(address, fundFrom.address, max);
         if (approval) {
-          if (!isPermit2Approval(approval, fundFrom.address)) throw new Error("Uniswap returned an approval Weep can't verify. Nothing was approved.");
+          if (!isPermit2Approval(approval, fundFrom.address)) throw new Error("Uniswap returned an approval clan can't verify. Nothing was approved.");
           setPhase("approve");
           const h = await wallet.send({ to: approval.to, data: approval.data });
           if (!(await waitForReceipt(h))) throw new Error("The Permit2 approval didn't go through. Nothing was swapped.");
@@ -374,7 +374,7 @@ export default function SendFlow() {
       }
       const lack = await fundLack(q, fundFrom);
       if (lack) { setFund((f) => (f ? { ...f, quote: q, lack } : f)); throw new Error(`${lack} Nothing was swapped.`); }
-      if (q.routing !== "CLASSIC") throw new Error("Uniswap offered a route Weep doesn't use on this network. Refresh the quote.");
+      if (q.routing !== "CLASSIC") throw new Error("Uniswap offered a route clan doesn't use on this network. Refresh the quote.");
       let signature: string | undefined;
       if (q.permitData) {
         setPhase("permit");
@@ -383,16 +383,16 @@ export default function SendFlow() {
         signature = await wallet.signTyped({ domain: pd.domain, types: pd.types, primaryType, message: pd.values });
       }
       const swap = !q.permitData && q.swapTransaction ? q.swapTransaction : (await buildSwap(q.quote, q.permitData, signature)).swap;
-      if (!swap?.data || swap.data === "0x" || Number(swap.chainId ?? NET.chain.id) !== NET.chain.id) throw new Error("Uniswap returned a transaction Weep can't use. Nothing was swapped.");
+      if (!swap?.data || swap.data === "0x" || Number(swap.chainId ?? NET.chain.id) !== NET.chain.id) throw new Error("Uniswap returned a transaction clan can't use. Nothing was swapped.");
       // The swap may only go to Uniswap's router, and only carries ETH when ETH is what's being swapped
       if (swap.to.toLowerCase() !== UNIVERSAL_ROUTER.toLowerCase() || (fundFrom.address !== NATIVE && BigInt(swap.value || "0") > BigInt(0)))
-        throw new Error("Uniswap returned a swap Weep can't verify. Nothing was swapped.");
+        throw new Error("Uniswap returned a swap clan can't verify. Nothing was swapped.");
       setPhase("swapping");
       const h = await wallet.send({ to: swap.to, data: swap.data, value: swap.value ? BigInt(swap.value) : undefined });
       if (!(await waitForReceipt(h))) throw new Error("The swap didn't go through. Nothing was paid.");
       swapRef.current = h;
       setSwapHash(h);
-      // Verify before settling: the swapped balance must cover every share plus Weep's fee
+      // Verify before settling: the swapped balance must cover every share plus clan's fee
       // The RPC can answer from a node a block behind the receipt, so give the balance a few seconds to catch up
       let held = await ausdBalance(address);
       for (let i = 0; i < 10 && held < fund.need; i++) {
@@ -577,8 +577,8 @@ export default function SendFlow() {
                   <dl className="i-bill-lines">
                     <div><dt>{rows.length === 1 ? `${rows[0].name || "They"} receives` : `${count(rows.length)} receive`}</dt><dd>{money(p.totalCents)}</dd></div>
                     {fee
-                      ? <div><dt>Weep fee <span className="i-bill-soft">{feeRate(fee)}, on top</span></dt><dd>{feeDollars(feeOn(BigInt(p.totalCents) * CENT, fee))}</dd></div>
-                      : <div><dt>Weep fee <span className="i-bill-soft">on top</span></dt><dd className="i-bill-soft">reading…</dd></div>}
+                      ? <div><dt>clan fee <span className="i-bill-soft">{feeRate(fee)}, on top</span></dt><dd>{feeDollars(feeOn(BigInt(p.totalCents) * CENT, fee))}</dd></div>
+                      : <div><dt>clan fee <span className="i-bill-soft">on top</span></dt><dd className="i-bill-soft">reading…</dd></div>}
                     <div className="is-total"><dt>You pay</dt><dd>{fee ? feeDollars(BigInt(p.totalCents) * CENT + feeOn(BigInt(p.totalCents) * CENT, fee)) : money(p.totalCents)}</dd></div>
                   </dl>
                   <p className="i-bill-note">
@@ -597,7 +597,7 @@ export default function SendFlow() {
             {fund && (
               <section className="i-fund" aria-label="Fund this payout through Uniswap">
                 <p className="i-fund-head"><Repeat size={14} aria-hidden /> Fund it through Uniswap</p>
-                <p className="i-fund-text">This payout needs {feeDollars(fund.need)} {NET.token.symbol} (everyone&apos;s amounts plus Weep&apos;s fee) and your wallet has {feeDollars(fund.need - fund.short)}. Swap for exactly the {feeDollars(fund.short)} missing, then the payout goes out.</p>
+                <p className="i-fund-text">This payout needs {feeDollars(fund.need)} {NET.token.symbol} (everyone&apos;s amounts plus clan&apos;s fee) and your wallet has {feeDollars(fund.need - fund.short)}. Swap for exactly the {feeDollars(fund.short)} missing, then the payout goes out.</p>
                 {FUND_TOKENS.length > 1 && (
                   <label className="i-fund-from">Pay with
                     <select value={fundFrom.address} disabled={busy} onChange={(e) => { const t = FUND_TOKENS.find((f) => f.address === e.target.value) ?? FUND_TOKENS[0]; setFundFrom(t); prepareFund(fund.need, fund.short, t); }}>
@@ -678,7 +678,7 @@ export default function SendFlow() {
             </ul>
             <dl className="pay-receipt">
               <div><dt>Delivered</dt><dd>{cash(receipt.moved.filter((m) => !isFee(m)).reduce((a, m) => a + m.units, BigInt(0)))} of {money(receipt.totalCents)}</dd></div>
-              <div><dt>Weep fee, paid on top</dt><dd>{receipt.moved.length ? feeDollars(receipt.moved.filter(isFee).reduce((a, m) => a + m.units, BigInt(0))) : "See receipt"}</dd></div>
+              <div><dt>clan fee, paid on top</dt><dd>{receipt.moved.length ? feeDollars(receipt.moved.filter(isFee).reduce((a, m) => a + m.units, BigInt(0))) : "See receipt"}</dd></div>
               {receipt.swap && <div><dt>Funded through Uniswap</dt><dd><a href={`${EXPLORER}/tx/${receipt.swap}`} target="_blank" rel="noreferrer">{receipt.swap.slice(0, 6)}…{receipt.swap.slice(-4)} <ArrowUpRight size={14} aria-hidden /></a></dd></div>}
               {NET.ens && AGENT_NAME && <div><dt>Settled by</dt><dd><Link href="/agent">{AGENT_NAME}</Link></dd></div>}
               <div><dt>{receipt.swap ? "Payout" : "Receipt"}</dt><dd><a href={`${EXPLORER}/tx/${receipt.hash}`} target="_blank" rel="noreferrer">{receipt.hash.slice(0, 6)}…{receipt.hash.slice(-4)} <ArrowUpRight size={14} aria-hidden /></a></dd></div>

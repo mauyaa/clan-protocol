@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import MoneyHome from "./MoneyHome";
 
-export const metadata: Metadata = { title: "My money · Weep" };
+export const metadata: Metadata = { title: "My money · clan" };
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
 
 /** My money: everything you have received, from whom and when, and your own link to get paid. */

@@ -2,7 +2,7 @@ import type { Chain } from "viem";
 import { monadTestnet, sepolia } from "viem/chains";
 
 /**
- * The network one Weep deployment settles on, chosen with NEXT_PUBLIC_NETWORK:
+ * The network one clan deployment settles on, chosen with NEXT_PUBLIC_NETWORK:
  *   monad-testnet (default) — the live preview: AUSD test dollars, mintable for demos
  *   sepolia                 — Ethereum Sepolia: USDC payouts, recipients and the settlement agent resolved through
  *                             ENSv2, and payouts funded through the Uniswap Trading API

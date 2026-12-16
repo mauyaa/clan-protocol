@@ -10,8 +10,8 @@ Scope: [`WeepConfidentialPay.sol`](src/WeepConfidentialPay.sol), the private pag
 
 ## Trust assumptions
 
-- **Zama Protocol.** FHE computation by the coprocessors, decryption by the threshold key management network (KMS), and the ACL contract enforcing who may decrypt. If a KMS threshold colluded, confidentiality (not funds) would be lost. That is the protocol's assumption, not one Weep adds.
-- **The token.** cUSDC is Zama's ERC-7984 wrapper over a mock USDC on testnet. Weep records the amount the token reports as transferred, so a token that moves less than asked can't make Weep's books wrong.
+- **Zama Protocol.** FHE computation by the coprocessors, decryption by the threshold key management network (KMS), and the ACL contract enforcing who may decrypt. If a KMS threshold colluded, confidentiality (not funds) would be lost. That is the protocol's assumption, not one clan adds.
+- **The token.** cUSDC is Zama's ERC-7984 wrapper over a mock USDC on testnet. clan records the amount the token reports as transferred, so a token that moves less than asked can't make clan's books wrong.
 - **The browser.** Amounts are typed and encrypted on the payer's device. Malware on that device sees what the payer sees.
 - **No admin.** There is no owner, pause, upgrade or rescue function. Nobody, including the team, can move a payer's treasury or grant access to anyone's data.
 
@@ -34,7 +34,7 @@ Scope: [`WeepConfidentialPay.sol`](src/WeepConfidentialPay.sol), the private pag
 | T13 | Payout too large for the coprocessor's per-transaction budget | At most 10 recipients; measured at 10.4M of 20M HCU and 3.8M of 5M depth | `test_hcu_fullPayout_fitsOneTransaction` |
 | T14 | Duplicate, zero, self, contract or token recipients | Reverts before any FHE work | `test_reverts_onBadRecipientLists` |
 | T15 | Re-entrancy through the token | `nonReentrant` on every function that calls the token (`deposit`, `withdraw`, `pay`) | design |
-| T16 | Amounts leaking through the app (analytics, model, logs) | Private page parses on-device with fixed rules, makes no Weep server calls, never stores opened values | [`parse.ts`](../frontend/src/app/confidential/parse.ts), [`fhe.ts`](../frontend/src/app/confidential/fhe.ts) |
+| T16 | Amounts leaking through the app (analytics, model, logs) | Private page parses on-device with fixed rules, makes no clan server calls, never stores opened values | [`parse.ts`](../frontend/src/app/confidential/parse.ts), [`fhe.ts`](../frontend/src/app/confidential/fhe.ts) |
 | T17 | Wrong network or wallet switches mid-session | Session is keyed to wallet and chain 97; any change drops it | [`ConfidentialApp.tsx`](../frontend/src/app/confidential/ConfidentialApp.tsx) |
 
 ## Known limits

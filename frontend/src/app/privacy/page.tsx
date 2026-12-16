@@ -4,8 +4,8 @@ import { X_URL } from "../SiteFooter";
 import DocPage, { Part, CONTACT, REPO } from "../DocPage";
 
 export const metadata: Metadata = {
-  title: "Privacy notice · Weep",
-  description: "What Weep collects, why, who else sees it, what is public on Monad, and the choices you have.",
+  title: "Privacy notice · clan",
+  description: "What clan collects, why, who else sees it, what is public on Monad, and the choices you have.",
 };
 
 
@@ -14,21 +14,21 @@ export default function Page() {
     <DocPage
       path="/privacy"
       title="Privacy notice"
-      lead="This notice explains what information Weep uses, why, who else sees it, and the choices you have. It describes how the service works today."
+      lead="This notice explains what information clan uses, why, who else sees it, and the choices you have. It describes how the service works today."
       glance={[
-        { title: "No database of you.", text: "Sign-in and wallets are handled by Privy. Weep's server keeps nothing." },
+        { title: "No database of you.", text: "Sign-in and wallets are handled by Privy. clan's server keeps nothing." },
         { title: "Payments are public.", text: "Wallets, amounts and times are on Monad for good. Emails never are." },
-        { title: "Your words are read, not kept.", text: "Payment descriptions go to Google's Gemini API to be read. Weep doesn't store them." },
+        { title: "Your words are read, not kept.", text: "Payment descriptions go to Google's Gemini API to be read. clan doesn't store them." },
         { title: "No ads, no tracking.", text: "No analytics, no tracking cookies, and we never sell data." },
       ]}
     >
 
       <Part id="who" title="Who we are">
-        <p>Weep is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">Weep Protocol project</a> (&ldquo;Weep&rdquo;, &ldquo;we&rdquo;). This notice covers the website at weep-protocol.vercel.app and the Weep smart contracts it uses. Weep runs on Monad testnet with test tokens. See the <Link href="/terms">Terms of use</Link>.</p>
+        <p>clan is provided by the team that maintains the open-source <a href={REPO} target="_blank" rel="noreferrer">clan project</a> (&ldquo;clan&rdquo;, &ldquo;we&rdquo;). This notice covers the website at weep-protocol.vercel.app and the clan smart contracts it uses. clan runs on Monad testnet with test tokens. See the <Link href="/terms">Terms of use</Link>.</p>
       </Part>
 
       <Part id="collect" title="What we use, and why">
-        <div className="doc-table" role="region" aria-label="Information Weep uses" tabIndex={0}>
+        <div className="doc-table" role="region" aria-label="Information clan uses" tabIndex={0}>
           <table>
             <thead>
               <tr><th scope="col">Information</th><th scope="col">Where it comes from</th><th scope="col">Why</th><th scope="col">Who else sees it</th></tr>
@@ -42,7 +42,7 @@ export default function Page() {
               <tr><th scope="row">Your team&apos;s first names, wallets and groups</th><td data-label="Where it comes from">The business owner, in the Merchant Portal</td><td data-label="Why">So guests can tip a person by name, and team tips can be split</td><td data-label="Who else sees it">Public on Monad</td></tr>
               <tr><th scope="row">Payments: wallets, amounts and times</th><td data-label="Where it comes from">Monad</td><td data-label="Why">To show receipts, what you&apos;ve received and team tips</td><td data-label="Who else sees it">Public on Monad</td></tr>
               <tr><th scope="row">The name on your pay-me link</th><td data-label="Where it comes from">You, if you add one</td><td data-label="Why">To show on the link and code you share</td><td data-label="Who else sees it">Anyone you share the link with</td></tr>
-              <tr><th scope="row">Your sign-in session</th><td data-label="Where it comes from">Your browser, when Weep covers a network fee</td><td data-label="Why">To check the wallet receiving test MON is your own email wallet</td><td data-label="Who else sees it">Privy</td></tr>
+              <tr><th scope="row">Your sign-in session</th><td data-label="Where it comes from">Your browser, when clan covers a network fee</td><td data-label="Why">To check the wallet receiving test MON is your own email wallet</td><td data-label="Who else sees it">Privy</td></tr>
               <tr><th scope="row">Technical data such as IP address and browser type</th><td data-label="Where it comes from">Your browser, automatically</td><td data-label="Why">To deliver the website, keep it working and stop abuse</td><td data-label="Who else sees it">Vercel, Privy and the Monad network endpoint</td></tr>
             </tbody>
           </table>
@@ -54,24 +54,24 @@ export default function Page() {
       <Part id="public" title="What is public on Monad">
         <p>Monad is a public blockchain. Everything recorded on it can be seen by anyone, through the <a href="https://testnet.monadexplorer.com" target="_blank" rel="noreferrer">Monad testnet explorer</a>, and can&apos;t be changed or deleted, by us or anyone else. That includes:</p>
         <ul>
-          <li>every payment: the wallets involved, the amount, Weep&apos;s fee and the time;</li>
+          <li>every payment: the wallets involved, the amount, clan&apos;s fee and the time;</li>
           <li>for business pools: which wallet created each pool, the first names, wallets and groups of the team, and each payout;</li>
           <li>for a team description read by Chainlink CRE: the first names and groups it found, the split, and a one-way fingerprint of the description.</li>
         </ul>
-        <p>Weep never writes emails to Monad. Each Send payment carries a reference code, which is a one-way fingerprint of its recipients and amounts and contains no names or emails.</p>
+        <p>clan never writes emails to Monad. Each Send payment carries a reference code, which is a one-way fingerprint of its recipients and amounts and contains no names or emails.</p>
       </Part>
 
       <Part id="ai" title="Descriptions read by AI">
-        <p>Text you type into Send&apos;s description box, or into the Merchant Portal&apos;s team setup, is sent from our server to Google&apos;s Gemini API, which turns it into a draft list. Weep doesn&apos;t save that text. Google handles it under the <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a>, which, depending on the plan in use, may allow Google to keep it for a limited time and to use it to improve its products. Write only what the payment needs. To skip the AI completely, choose <em>Or add people yourself</em>.</p>
-        <p>A business can also have its team description read through Weep&apos;s Chainlink CRE workflow. The description goes to Chainlink&apos;s network and to Gemini. The first names, groups and split it finds are then recorded on Monad, where they&apos;re public. Emails and wallets are never part of that record.</p>
+        <p>Text you type into Send&apos;s description box, or into the Merchant Portal&apos;s team setup, is sent from our server to Google&apos;s Gemini API, which turns it into a draft list. clan doesn&apos;t save that text. Google handles it under the <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Gemini API terms</a>, which, depending on the plan in use, may allow Google to keep it for a limited time and to use it to improve its products. Write only what the payment needs. To skip the AI completely, choose <em>Or add people yourself</em>.</p>
+        <p>A business can also have its team description read through clan&apos;s Chainlink CRE workflow. The description goes to Chainlink&apos;s network and to Gemini. The first names, groups and split it finds are then recorded on Monad, where they&apos;re public. Emails and wallets are never part of that record.</p>
       </Part>
 
       <Part id="paid" title="If someone paid your email">
-        <p>If someone paid you on Weep using your email, they gave it to us, and we asked Privy for the wallet linked to it. If you didn&apos;t have one, Privy created one. Nothing was sent to your inbox by Weep. Sign in to Weep with that email to see the payment in <Link href="/money">My money</Link>. To have the account Privy created deleted, <a href="#rights">contact us</a>.</p>
+        <p>If someone paid you on clan using your email, they gave it to us, and we asked Privy for the wallet linked to it. If you didn&apos;t have one, Privy created one. Nothing was sent to your inbox by clan. Sign in to clan with that email to see the payment in <Link href="/money">My money</Link>. To have the account Privy created deleted, <a href="#rights">contact us</a>.</p>
       </Part>
 
       <Part id="browser" title="What stays in your browser">
-        <p>Weep doesn&apos;t set its own cookies. It keeps a few conveniences in your browser&apos;s local storage, which never leave your device unless you share them:</p>
+        <p>clan doesn&apos;t set its own cookies. It keeps a few conveniences in your browser&apos;s local storage, which never leave your device unless you share them:</p>
         <ul>
           <li>whether you last chose Individual or Business, and how you last signed in (including that email, so it can be offered first next time);</li>
           <li>the name for your pay-me link, and whether you hid your balance;</li>
@@ -91,11 +91,11 @@ export default function Page() {
       </Part>
 
       <Part id="sharing" title="Who else processes data">
-        <p>We share information only with the services that make Weep work, and only for that purpose. Each processes it under its own policy.</p>
+        <p>We share information only with the services that make clan work, and only for that purpose. Each processes it under its own policy.</p>
         <ul>
           <li><strong>Privy</strong>: sign-in by email code or passkey, wallets for those accounts, and the email-to-wallet lookup. <a href="https://www.privy.io/privacy-policy" target="_blank" rel="noreferrer">Privy privacy policy</a>.</li>
           <li><strong>Google</strong>: reads payment and team descriptions through the Gemini API. <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy policy</a>.</li>
-          <li><strong>Chainlink</strong>: runs Weep&apos;s CRE workflow, which reads a team description when a business uses it. <a href="https://chain.link/privacy-policy" target="_blank" rel="noreferrer">Chainlink privacy policy</a>.</li>
+          <li><strong>Chainlink</strong>: runs clan&apos;s CRE workflow, which reads a team description when a business uses it. <a href="https://chain.link/privacy-policy" target="_blank" rel="noreferrer">Chainlink privacy policy</a>.</li>
           <li><strong>Vercel</strong>: hosts the website and our server code. <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noreferrer">Vercel privacy policy</a>.</li>
           <li><strong>The Monad network endpoint</strong>: your browser reads balances and payments from Monad&apos;s public endpoint, which sees those requests.</li>
           <li><strong>WalletConnect</strong>: only if you connect a wallet through the wallet directory, to relay the connection.</li>
@@ -109,38 +109,38 @@ export default function Page() {
 
       <Part id="retention" title="How long data is kept">
         <ul>
-          <li><strong>Weep&apos;s server</strong> keeps no database of users or payments. If an email lookup fails, the email may appear briefly in our hosting error logs, which our host deletes automatically after a short period.</li>
+          <li><strong>clan&apos;s server</strong> keeps no database of users or payments. If an email lookup fails, the email may appear briefly in our hosting error logs, which our host deletes automatically after a short period.</li>
           <li><strong>Privy</strong> keeps sign-in emails and their wallets until the account is deleted.</li>
           <li><strong>Google</strong> keeps description text as its Gemini API terms allow.</li>
           <li><strong>Monad</strong> keeps payments and team records permanently.</li>
-          <li><strong>Your browser</strong> keeps Weep&apos;s conveniences until you clear them.</li>
+          <li><strong>Your browser</strong> keeps clan&apos;s conveniences until you clear them.</li>
         </ul>
       </Part>
 
       <Part id="rights" title="Your choices and rights">
-        <p>You can use Weep with a wallet you already have instead of an email. You can skip the AI by adding people yourself. You can clear what Weep keeps in your browser at any time.</p>
-        <p>Depending on where you live, you may have the right to ask for access to, correction or deletion of your personal information, to object to or restrict its use, or to receive a copy. For example, these rights apply under the GDPR in Europe and the UK, Kenya&apos;s Data Protection Act, and California&apos;s privacy law. To make a request, <a href={CONTACT} target="_blank" rel="noreferrer">open an issue in the Weep repository</a> asking for a private way to reach us, and don&apos;t include personal details in the issue. We may need to confirm the request is yours, for example by asking you to sign in with the email concerned.</p>
+        <p>You can use clan with a wallet you already have instead of an email. You can skip the AI by adding people yourself. You can clear what clan keeps in your browser at any time.</p>
+        <p>Depending on where you live, you may have the right to ask for access to, correction or deletion of your personal information, to object to or restrict its use, or to receive a copy. For example, these rights apply under the GDPR in Europe and the UK, Kenya&apos;s Data Protection Act, and California&apos;s privacy law. To make a request, <a href={CONTACT} target="_blank" rel="noreferrer">open an issue in the clan repository</a> asking for a private way to reach us, and don&apos;t include personal details in the issue. We may need to confirm the request is yours, for example by asking you to sign in with the email concerned.</p>
         <p>We can&apos;t change or delete anything recorded on Monad, because no one can.</p>
       </Part>
 
       <Part id="bases" title="Legal bases">
-        <p>Where laws such as the GDPR apply, we rely on two bases. The first is providing the service you ask for: sign-in, email lookups, reading your descriptions and payments. The second is our legitimate interest in keeping Weep secure and free from abuse: technical data and logs.</p>
+        <p>Where laws such as the GDPR apply, we rely on two bases. The first is providing the service you ask for: sign-in, email lookups, reading your descriptions and payments. The second is our legitimate interest in keeping clan secure and free from abuse: technical data and logs.</p>
       </Part>
 
       <Part id="security" title="Security">
-        <p>Weep never holds keys or money. Email lookups require a fresh signature from the sender&apos;s wallet. Setting up a business team requires the pool owner&apos;s signature. Server secrets are kept in our host&apos;s encrypted environment settings, not in code, and the site is served over HTTPS. No system is perfectly secure. Weep&apos;s contracts haven&apos;t been audited. To report a problem, see our <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">security policy</a>.</p>
+        <p>clan never holds keys or money. Email lookups require a fresh signature from the sender&apos;s wallet. Setting up a business team requires the pool owner&apos;s signature. Server secrets are kept in our host&apos;s encrypted environment settings, not in code, and the site is served over HTTPS. No system is perfectly secure. clan&apos;s contracts haven&apos;t been audited. To report a problem, see our <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">security policy</a>.</p>
       </Part>
 
       <Part id="children" title="Children">
-        <p>Weep is for people aged 18 and over. We don&apos;t knowingly collect information from children. If you believe a child has used Weep, contact us and we&apos;ll help remove what we can.</p>
+        <p>clan is for people aged 18 and over. We don&apos;t knowingly collect information from children. If you believe a child has used clan, contact us and we&apos;ll help remove what we can.</p>
       </Part>
 
       <Part id="updates" title="Changes to this notice">
-        <p>When Weep starts using information in a new way, or adds a new service provider, we&apos;ll update this notice and the date at the top before the change goes live. Earlier versions stay in the repository&apos;s history.</p>
+        <p>When clan starts using information in a new way, or adds a new service provider, we&apos;ll update this notice and the date at the top before the change goes live. Earlier versions stay in the repository&apos;s history.</p>
       </Part>
 
       <Part id="contact" title="Contact and complaints">
-        <p>For privacy questions or requests, <a href={CONTACT} target="_blank" rel="noreferrer">open an issue in the Weep repository</a> or send a direct message to <a href={X_URL} target="_blank" rel="noreferrer">@WeepProtocol on X</a>. Don&apos;t include personal details in a public issue; we&apos;ll arrange a private way to talk. You can also complain to your local data protection authority, such as the Office of the Data Protection Commissioner in Kenya or the supervisory authority in your EU country.</p>
+        <p>For privacy questions or requests, <a href={CONTACT} target="_blank" rel="noreferrer">open an issue in the clan repository</a> or send a direct message to <a href={X_URL} target="_blank" rel="noreferrer">@WeepProtocol on X</a>. Don&apos;t include personal details in a public issue; we&apos;ll arrange a private way to talk. You can also complain to your local data protection authority, such as the Office of the Data Protection Commissioner in Kenya or the supervisory authority in your EU country.</p>
       </Part>
     </DocPage>
   );

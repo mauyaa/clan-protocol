@@ -21,7 +21,7 @@ const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 const isWallet = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
 const noop = () => () => {};
 
-/** A Weep page from a scanned or pasted value: a link to this site, or an email or wallet to pay. */
+/** A clan page from a scanned or pasted value: a link to this site, or an email or wallet to pay. */
 function destination(raw: string): string | null {
   const s = raw.trim();
   if (isEmail(s) || isWallet(s)) return `/send?to=${encodeURIComponent(s)}`;
@@ -82,7 +82,7 @@ export default function TipScan() {
           try {
             const found = await detector.detect(video.current);
             const value = found[0]?.rawValue;
-            if (value && !go(value)) setError("That code isn't a Weep link.");
+            if (value && !go(value)) setError("That code isn't a clan link.");
           } catch {}
           busy = false;
         }, 220);
@@ -122,13 +122,13 @@ export default function TipScan() {
         {error && <p className="m-error" role="alert">{error}</p>}
 
         <form className="t-paste" onSubmit={(e) => { e.preventDefault(); if (!go(link)) setBad(true); }}>
-          <label className="sr-only" htmlFor="t-link">Their Weep link, email or wallet</label>
+          <label className="sr-only" htmlFor="t-link">Their clan link, email or wallet</label>
           <input id="t-link" className={`t-input${bad ? " is-bad" : ""}`} value={link} placeholder="Or paste their link"
             inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => { setLink(e.target.value); setBad(false); }} />
           <button type="submit" className="m-send t-go" disabled={!link.trim()} aria-label="Open"><ArrowRight size={18} strokeWidth={2.5} aria-hidden /></button>
         </form>
         {bad
-          ? <p className="m-error" role="alert">That isn&apos;t a Weep link, an email or a wallet address.</p>
+          ? <p className="m-error" role="alert">That isn&apos;t a clan link, an email or a wallet address.</p>
           : <p className="m-quiet">Each code opens its own page: a business shows who your tip reaches, a person opens Send.</p>}
       </motion.div>
     </div>

@@ -5,7 +5,7 @@ How a group payout moves on the Sepolia build: who is paid, who settles it, wher
 ```mermaid
 sequenceDiagram
   participant P as Payer
-  participant W as Weep
+  participant W as clan
   participant E as ENS (Sepolia)
   participant U as Uniswap Trading API
   participant C as WeepPay
@@ -37,7 +37,7 @@ sequenceDiagram
 | 5 | Payout token checked | WeepPay's `token()` is the payout token this deployment uses | `chain.ts` → `settlementToken` |
 | 6 | Shortfall quoted (only if needed) | The asset is on the funding allowlist, the output is the payout token on Sepolia, and the payer holds enough input plus gas | `uniswap.ts`, `api/fund/route.ts` |
 | 7 | Swap, signed by the payer | Classic route only. A quote older than 30 s is fetched again. The swap confirms on-chain | `send/SendFlow.tsx` → `runFund` |
-| 8 | Balance verified | The USDC balance now covers every share plus Weep's fee | `send/SendFlow.tsx` → `runFund` |
+| 8 | Balance verified | The USDC balance now covers every share plus clan's fee | `send/SendFlow.tsx` → `runFund` |
 | 9 | Names re-resolved | Every name still points to the wallet the payer reviewed | `send/SendFlow.tsx` → `send` |
 | 10 | Payout, signed by the payer | WeepPay pays up to 100 people in one transaction, with the fee on top | `pay.ts`, `contracts/WeepPay.sol` |
 | 11 | Receipt | Shows names, shares, fee, the swap and the payout, each linked to Etherscan | `send/SendFlow.tsx` |
@@ -54,4 +54,4 @@ sequenceDiagram
 | Swap confirms, payout fails or is rejected | "Swap confirmed", with a link to it. The USDC stays in the payer's wallet, and Send retries the payout without swapping again | In the payer's wallet, as USDC |
 | A name changed wallets between review and payout | The payout stops and shows the new address | In the payer's wallet |
 
-The swap and the payout are two separate transactions. Weep never presents them as one.
+The swap and the payout are two separate transactions. clan never presents them as one.

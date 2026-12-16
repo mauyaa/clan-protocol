@@ -40,7 +40,7 @@ const schema: ResponseSchema = {
   required: ["employees", "pool", "notes"],
 };
 
-const instructions = `You set up tipping for a restaurant, bar or café on Weep.
+const instructions = `You set up tipping for a restaurant, bar or café on clan.
 Read the owner's description and return their team and how pooled tips are split.
 - Groups: floor (front of house), kitchen (back of house), bar.
 - If a split is given for only some groups, give the rest 0. If no split is given, use foh 60, boh 30, bar 10 and add a note saying so.

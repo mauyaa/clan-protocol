@@ -1,5 +1,5 @@
 /**
- * What a person sees when something fails. Weep's own messages are short plain sentences and pass through as they
+ * What a person sees when something fails. clan's own messages are short plain sentences and pass through as they
  * are. Errors from wallets, RPCs and libraries are not shown raw: they carry call data, addresses, stack details and
  * library versions. The common ones become a plain sentence; anything else becomes the fallback.
  */

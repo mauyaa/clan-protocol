@@ -1,6 +1,6 @@
 # Security policy
 
-Weep is a testnet preview: its contracts run on Monad testnet with test dollars, and an independent audit is the next step. We welcome every report.
+clan is a testnet preview: its contracts run on Monad testnet with test dollars, and an independent audit is the next step. We welcome every report.
 
 ## What's in scope
 

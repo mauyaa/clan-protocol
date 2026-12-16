@@ -21,7 +21,7 @@ const MAX_OUT = BigInt(1_000_000) * BigInt(10) ** BigInt(NET.token.decimals);
 const MAX_BODY = 32_000; // a swap request carries the quote back; nothing legitimate comes close
 
 /**
- * The key is Weep's, so the route answers Weep's own pages only (same-origin requests), and each visitor gets a few
+ * The key is clan's, so the route answers clan's own pages only (same-origin requests), and each visitor gets a few
  * requests a minute. Per server instance, which is enough to stop another site or a script from spending the key.
  */
 const WINDOW_MS = 60_000, LIMIT = 30;

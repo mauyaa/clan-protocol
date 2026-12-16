@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import TeamSetup from "./TeamSetup";
 
-export const metadata: Metadata = { title: "Merchant Portal · Weep" };
+export const metadata: Metadata = { title: "Merchant Portal · clan" };
 // resizes-content: on phones the page shrinks above the keyboard while the merchant types.
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
 

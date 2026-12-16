@@ -22,7 +22,7 @@ import { friendly } from "../errors";
  *   (the code or link says which pool; the business sets the rule in plain words; it can change anytime).
  *   One action: the button carries the whole journey (sign in → confirm → sending → done).
  * Payment is real: test AUSD into the pool (or straight to one person), confirmed on-chain, with its receipt.
- * Weep's fee (fixed in the pool) is shown before signing and paid on top: the person or team gets 100%.
+ * clan's fee (fixed in the pool) is shown before signing and paid on top: the person or team gets 100%.
  * Anyone can pay the pool out to the team; the page shows who gets what first.
  * The page never loads the wallet stack itself (wallet bridge) and reads the chain with plain JSON-RPC.
  */
@@ -69,7 +69,7 @@ export default function TipFlow() {
   const [poolAt, setPoolAt] = useState<string | null>(null); // the business's pool, from the code or link
   const [badLink, setBadLink] = useState(false);
   const [noPool, setNoPool] = useState(false); // opened without a table code, and none used here before
-  const [fee, setFee] = useState<Fee | null>(null); // Weep's fee on this pool, read from Monad
+  const [fee, setFee] = useState<Fee | null>(null); // clan's fee on this pool, read from Monad
   const [payout, setPayout] = useState<Payout>({ state: "idle" });
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [pool, setPool] = useState<number | null>(null);
@@ -96,7 +96,7 @@ export default function TipFlow() {
   const myFunds = funds && funds.of === address ? funds : null;
   const balance = myFunds ? toDollars(myFunds.ausd) : null;
   // Decided before the press, so the button always offers the right next step.
-  // Email sign-ins have their first fee covered by Weep, so only other wallets are sent to the faucet.
+  // Email sign-ins have their first fee covered by clan, so only other wallets are sent to the faucet.
   const lowMon = Boolean(address && myFunds && myFunds.mon === BigInt(0) && !wallet.token);
   const tipUnits = toUnits(dollars);
   const feeUnits = fee ? feeOn(tipUnits, fee) : null; // exactly what the pool will charge on top
@@ -188,7 +188,7 @@ export default function TipFlow() {
         f = await refreshFunds(address);
       }
       const units = tipUnits;
-      const need = units + feeUnits; // the tip, plus Weep's fee on top
+      const need = units + feeUnits; // the tip, plus clan's fee on top
       if (f.ausd < need) {
         setPhase("minting");
         const minted = await wallet.send({ to: AUSD, data: mintData(address, toUnits(TEST_DOLLARS)) });
@@ -294,7 +294,7 @@ export default function TipFlow() {
 
   const amount = usd(dollars, true);
   const label =
-    badLink ? "This code isn't a Weep tip pool" :
+    badLink ? "This code isn't a clan tip pool" :
     !fee && poolAt ? "Reading the pool" :
     phase === "gas" ? "Covering the network fee" :
     phase === "minting" ? "Adding test dollars" :
@@ -317,7 +317,7 @@ export default function TipFlow() {
       <div className="pay">
         <div className="pay-card pay-done">
           <h1 className="pay-done-amount">Scan the table code</h1>
-          <p className="pay-done-sub">Every venue on Weep has its own tip code. Scan or paste it to tip the team or anyone by name.</p>
+          <p className="pay-done-sub">Every venue on clan has its own tip code. Scan or paste it to tip the team or anyone by name.</p>
           <Link href="/tip" className="pay-again m-link">Scan or paste a code</Link>
           <Link href="/merchant" className="m-text-btn">Run a venue? Set up your team</Link>
         </div>
@@ -423,10 +423,10 @@ export default function TipFlow() {
                 </>
               )}
             </p>
-            {/* Weep's fee, before anything is signed: paid on top, so the tip arrives in full */}
+            {/* clan's fee, before anything is signed: paid on top, so the tip arrives in full */}
             {fee && feeUnits !== null && valid && (
               <p className="pay-fee">
-                + {feeDollars(feeUnits)} Weep fee ({feeRate(fee)}) · {person ? person.name : "the team"} gets 100%
+                + {feeDollars(feeUnits)} clan fee ({feeRate(fee)}) · {person ? person.name : "the team"} gets 100%
               </p>
             )}
 
@@ -519,7 +519,7 @@ export default function TipFlow() {
             )}
 
             <dl className="pay-receipt">
-              <div><dt>Weep fee, paid on top</dt><dd>{tx!.feePaid === null ? "See receipt" : feeDollars(tx!.feePaid)}</dd></div>
+              <div><dt>clan fee, paid on top</dt><dd>{tx!.feePaid === null ? "See receipt" : feeDollars(tx!.feePaid)}</dd></div>
               <div><dt>Confirmed</dt><dd><a href={`${EXPLORER}/tx/${tx!.hash}`} target="_blank" rel="noreferrer">{tx!.hash.slice(0, 6)}…{tx!.hash.slice(-4)} <ArrowUpRight size={14} aria-hidden /></a></dd></div>
             </dl>
             <button type="button" className="btn-connect pay-again" onClick={done}>Done</button>

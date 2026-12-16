@@ -1,5 +1,5 @@
 /**
- * People on Weep appear as one of 100 portraits: a back-lit figure, out of focus, against a field of colour. You can
+ * People on clan appear as one of 100 portraits: a back-lit figure, out of focus, against a field of colour. You can
  * tell someone is there, never who; that is the point of private pay. A wallet always gets the same portrait, and
  * people shown together never share one.
  */

@@ -178,7 +178,7 @@ export async function switchDirect(chain: ChainSpec) {
 
 /* ── Signed-out flag ───────────────────────────────────────────────────────────
    Some wallets (Phantom, and anything connected through Privy's window) keep telling the site
-   "this address is allowed", so they silently come back after a disconnect. Weep remembers that
+   "this address is allowed", so they silently come back after a disconnect. clan remembers that
    the person chose to sign out and ignores those wallets until they actively connect again. */
 const OUT_KEY = "weep.signedOut";
 const outListeners = new Set<() => void>();
@@ -194,7 +194,7 @@ export function useSignedOut() {
   );
 }
 
-/** Forget every saved connection this browser holds for Weep (Privy + wagmi), so nothing reconnects by itself. */
+/** Forget every saved connection this browser holds for clan (Privy + wagmi), so nothing reconnects by itself. */
 export function forgetSavedConnections() {
   try {
     Object.keys(localStorage)

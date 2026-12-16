@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import TipsHome from "./TipsHome";
 
-export const metadata: Metadata = { title: "Your tips · Weep" };
+export const metadata: Metadata = { title: "Your tips · clan" };
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover" };
 
 /** Employee space: sign in with email and see tips arrive, live. */

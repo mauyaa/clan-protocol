@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import SendFlow from "./SendFlow";
 
-export const metadata: Metadata = { title: "Send · Weep" };
+export const metadata: Metadata = { title: "Send · clan" };
 // resizes-content: on phones the page shrinks above the keyboard while names and amounts are typed.
 export const viewport: Viewport = { themeColor: "#040208", viewportFit: "cover", interactiveWidget: "resizes-content" };
 

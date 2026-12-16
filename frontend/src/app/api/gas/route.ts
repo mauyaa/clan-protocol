@@ -6,7 +6,7 @@ import { CHAIN, NET } from "../../network";
 
 /**
  * Covers the network fee for people who signed in with email, so a first payment needs nothing but an email.
- * Weep's sponsor wallet sends 0.1 test MON to the person's own Privy wallet when it holds less than 0.05.
+ * clan's sponsor wallet sends 0.1 test MON to the person's own Privy wallet when it holds less than 0.05.
  * Only the signed-in person's own email wallet qualifies (checked with their Privy session), only while it is
  * new (fewer than 20 transactions), and never below the sponsor's reserve. Without GAS_SPONSOR_KEY it stays
  * off and the app points to Monad's faucet instead.

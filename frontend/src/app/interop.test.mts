@@ -1,4 +1,4 @@
-// The ERC-7930 encodings Weep reads from and writes to ENS, checked against the examples in ENSIP-25 and ENSIP-31.
+// The ERC-7930 encodings clan reads from and writes to ENS, checked against the examples in ENSIP-25 and ENSIP-31.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseInteropList, sameAsset, toInterop } from "./interop.ts";

@@ -1,5 +1,5 @@
 /**
- * The ways into Weep. Two sides share the same three slots: the business side (a merchant runs the team, an
+ * The ways into clan. Two sides share the same three slots: the business side (a merchant runs the team, an
  * employee sees their tips, a customer tips the team) and its personal twin for individuals (send, see your
  * money, tip). One list feeds the chooser cards, so the two sides can't drift apart.
  */
@@ -11,7 +11,7 @@ type Card = { href: string; title: string; line: string; chip: string };
 export const ROLES: { id: RoleId; img: string; individual: Card; business: Card }[] = [
   {
     id: "merchant", img: "/hero/kitchen.jpg",
-    individual: { href: "/send", title: "Send", line: "Say who gets what in plain words. Weep lays it out; you send it.", chip: "“$60 to Sam and Ama”" },
+    individual: { href: "/send", title: "Send", line: "Say who gets what in plain words. clan lays it out; you send it.", chip: "“$60 to Sam and Ama”" },
     business: { href: "/merchant", title: "Merchant Portal", line: "Set the tip rules once. Your team gets paid automatically.", chip: "70% floor · 30% kitchen" },
   },
   {

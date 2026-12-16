@@ -68,7 +68,7 @@ function useDollars(address?: string) {
 
 /**
  * Header action, right-aligned to the page margin.
- * Signed out: "Connect" opens Weep's sign-in window (email code, Google, Apple, or a wallet).
+ * Signed out: "Connect" opens clan's sign-in window (email code, Google, Apple, or a wallet).
  * Connected: the account button and panel. Wrong network: "Switch to Monad".
  */
 /** `openOnMount`: the visitor clicked Connect before this (lazy-loaded) button arrived, so open straight away. */

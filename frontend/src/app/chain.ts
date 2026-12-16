@@ -2,7 +2,7 @@ import { WEEP_POOLS } from "./setup-message";
 import { NET } from "./network";
 
 /**
- * Read-only access to Weep on its network (network.ts) with plain JSON-RPC (no wallet library, ~1 KB), plus the
+ * Read-only access to clan on its network (network.ts) with plain JSON-RPC (no wallet library, ~1 KB), plus the
  * call data for the transactions the customer can make. Addresses: README "Contracts".
  */
 export const RPC = NET.rpc;
@@ -11,7 +11,7 @@ export const FAUCET = NET.faucet;
 /** Every business's tip pool comes from WEEP_POOLS (setup-message.ts). */
 export { WEEP_POOLS };
 /**
- * The payout token Weep settles in on this network (AUSD test dollars on Monad, USDC on Sepolia). The name AUSD is
+ * The payout token clan settles in on this network (AUSD test dollars on Monad, USDC on Sepolia). The name AUSD is
  * kept for the many places that read it; its address and decimals come from network.ts.
  */
 export const AUSD = NET.token.address;
@@ -60,7 +60,7 @@ export async function monBalance(owner: string) {
 }
 
 /**
- * Weep's fee on a contract (WeepPay, or a business's pool): its rate in basis points and who receives it, read
+ * clan's fee on a contract (WeepPay, or a business's pool): its rate in basis points and who receives it, read
  * from Monad. Both are fixed in the contract; the fee is paid on top, so recipients always get 100%.
  */
 export type Fee = { bps: bigint; recipient: string };
@@ -93,7 +93,7 @@ export async function predictPool(owner: string) {
   return asAddress(await call(WEEP_POOLS, SEL.predict + word(owner)));
 }
 const known = new Map<string, boolean>();
-/** Whether an address is a real Weep pool (made by WEEP_POOLS). Cached. */
+/** Whether an address is a real clan pool (made by WEEP_POOLS). Cached. */
 export async function isWeepPool(addr: string) {
   const a = addr.toLowerCase();
   if (!known.has(a)) known.set(a, BigInt(await call(WEEP_POOLS, SEL.isPool + word(a))) === BigInt(1));

@@ -18,10 +18,10 @@ const DESCRIPTION = `Pay a whole group at once, to the exact cent. Say who gets 
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://weep-protocol.vercel.app"),
-  title: "Weep",
+  title: "clan",
   description: DESCRIPTION,
-  openGraph: { type: "website", url: "/", siteName: "Weep", title: "Weep: gratitude, onchain", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", site: "@WeepProtocol", creator: "@WeepProtocol", title: "Weep: gratitude, onchain", description: DESCRIPTION },
+  openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: gratitude, onchain", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", site: "@WeepProtocol", creator: "@WeepProtocol", title: "clan: gratitude, onchain", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
