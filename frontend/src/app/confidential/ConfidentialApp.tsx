@@ -1,31 +1,42 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUp, ArrowUpRight, ChevronLeft, Eye, Lock } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, ChevronLeft, Eye, Lock, X } from "lucide-react";
 import type { Address, Hex } from "viem";
 import { connectDirect, directProvider, switchDirect, useDirectWallets } from "../wallet-store";
-import { plan } from "../allocate";
+import { plan, type Row } from "../allocate";
 import { parsePayout } from "./parse";
 import {
   BSC, CONTRACT, FAUCET, MAX_RECIPIENTS, MAX_ROW, UNIT, addTestMoney, addressUrl, clearPolicy, fromCents, isZeroHandle, nativeBalance,
   newRef, openSession, paidAll, paidTo, payPrivately, plain, policyOf, readPayout, receivedBy, reveal, setPolicy, short, treasuryHandle,
   txUrl, usd, withdraw, type Payout, type Progress, type Session,
 } from "./fhe";
+import { AmountView, Avatar, Keypad, PeoplePill, SwipeToConfirm, Toggle, type Person } from "./ui";
 import "./confidential.css";
 
 /**
- * Private pay, one card like Send: connect → (add test money) → who are you paying → check → paid.
- * Amounts are encrypted in the browser before they leave it; numbers show only when the wallet allowed to see them opens them.
+ * Private pay, one card: who → how much → check → swipe to pay → paid. Amounts are encrypted in the browser before they
+ * leave it, and show only when the wallet allowed to see them opens them.
  */
 type View = "send" | "received";
-type Stage = "say" | "check" | "done";
+type Stage = "who" | "amount" | "check" | "done" | "add";
+type Member = Person & { cents?: number };
+
+const EASE = [0.2, 0.8, 0.2, 1] as const;
 const isAddress = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
-const dollarsIn = (s: string) => {
-  const n = Number(s.replace(/[^0-9.]/g, ""));
+const toUnits = (s: string) => {
+  const n = Number(s);
   return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * 100)) * (UNIT / BigInt(100)) : null;
 };
-const initials = (n: string) => n.replace(/^0x/i, "").trim().slice(0, 2).toUpperCase() || "?";
 const PROGRESS: Record<Progress, string> = { encrypt: "Encrypting", sign: "Confirm in your wallet", settle: "Paying" };
+let keySeq = 0;
+const nextKey = () => `p${++keySeq}`;
+
+function useFade() {
+  const reduce = useReducedMotion();
+  return { initial: { opacity: 0, y: reduce ? 0 : 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: reduce ? 0 : -6 }, transition: { duration: reduce ? 0 : 0.24, ease: EASE } };
+}
 
 export default function ConfidentialApp() {
   const { wallets, account } = useDirectWallets();
@@ -59,13 +70,10 @@ export default function ConfidentialApp() {
             <span className="pay-to-name">Private pay</span>
             <span className="pay-status"><span className="pay-live" aria-hidden />Amounts stay encrypted</span>
           </span>
-          {session && (
-            <span className="c-switch" role="tablist" aria-label="View">
-              <button type="button" role="tab" aria-selected={view === "send"} onClick={() => setView("send")}>Send</button>
-              <button type="button" role="tab" aria-selected={view === "received"} onClick={() => setView("received")}>Received</button>
-            </span>
-          )}
+          {session && <span className="c-me"><Avatar address={session.address} size={32} ring={false} label={`Signed in as ${session.address}`} /></span>}
         </header>
+
+        {session && <Toggle label="View" value={view} onChange={setView} options={[{ id: "send", label: "Send" }, { id: "received", label: "Received" }]} />}
 
         {!CONTRACT ? (
           <p className="m-quiet">Private pay is coming to this site soon.</p>
@@ -77,7 +85,7 @@ export default function ConfidentialApp() {
               {wallets.map((w) => (
                 <button key={w.rdns} type="button" className="c-wallet" onClick={() => connect(w.rdns)} disabled={!!connecting}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={w.icon} alt="" width={24} height={24} />
+                  <img src={w.icon} alt="" width={28} height={28} />
                   <span>{connecting === w.rdns ? "Connecting…" : w.name}</span>
                 </button>
               ))}
@@ -101,53 +109,46 @@ export default function ConfidentialApp() {
   );
 }
 
-/* ── Balance: hidden until you open it ───────────────────────────────────────── */
+/* ── Balance ─────────────────────────────────────────────────────────────────── */
 
-function Balance({ session, nonce, onChanged }: { session: Session; nonce: number; onChanged: () => void }) {
+function Balance({ session, nonce, onAdd, onChanged }: { session: Session; nonce: number; onAdd: () => void; onChanged: () => void }) {
   const [handle, setHandle] = useState<Hex | null>(null);
   const [shown, setShown] = useState<{ h: Hex; v: bigint } | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gas, setGas] = useState<bigint | null>(null);
   const [manage, setManage] = useState(false);
-  useEffect(() => { treasuryHandle(session.address).then(setHandle).catch(() => {}); nativeBalance(session.address).then(setGas).catch(() => {}); }, [session.address, nonce]);
+  useEffect(() => { treasuryHandle(session.address).then(setHandle).catch(() => {}); }, [session.address, nonce]);
 
   const empty = handle !== null && isZeroHandle(handle);
   const value = empty ? BigInt(0) : shown && shown.h === handle ? shown.v : null;
   const open = async () => {
     if (!handle) return;
-    setBusy("open"); setError(null);
-    try { setShown({ h: handle, v: (await reveal(session, [handle]))[handle.toLowerCase()] as bigint }); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
+    setBusy(true); setError(null);
+    try { setShown({ h: handle, v: (await reveal(session, [handle]))[handle.toLowerCase()] as bigint }); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
   };
-  const add = async () => {
-    setBusy("add"); setError(null);
-    try { await addTestMoney(session, BigInt(1000) * UNIT, (n, of) => setBusy(`add ${n}/${of}`)); onChanged(); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
-  };
-  const noGas = gas !== null && gas < BigInt(3e15);
-
   return (
     <div className="c-balance">
       <div className="c-balance-row">
         <span className="c-balance-label">Private balance</span>
         {value !== null ? (
-          <b className="c-balance-value">{usd(value)}</b>
+          <motion.b key={String(value)} className="c-balance-value" initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }}>{usd(value)}</motion.b>
         ) : (
-          <button type="button" className="c-reveal" onClick={open} disabled={!!busy} aria-label="Show balance">
-            <span aria-hidden>••••</span> {busy === "open" ? <span className="m-spin" aria-hidden /> : <Eye size={15} aria-hidden />}
+          <button type="button" className="c-reveal" onClick={open} disabled={busy} aria-label="Show balance">
+            <span aria-hidden>••••</span> {busy ? <span className="m-spin" aria-hidden /> : <Eye size={15} aria-hidden />}
           </button>
         )}
       </div>
-      {noGas ? (
-        <a className="m-text-btn m-link c-left" href={FAUCET} target="_blank" rel="noreferrer">Get tBNB for network fees <ArrowUpRight size={13} aria-hidden /></a>
-      ) : (
-        <div className="c-balance-actions">
-          <button type="button" className="m-text-btn c-left" onClick={add} disabled={!!busy}>
-            {busy?.startsWith("add") ? <>Adding test money {busy.slice(4)}…</> : "+ Add $1,000 test money"}
-          </button>
-          {!empty && <button type="button" className="m-text-btn" onClick={() => setManage((m) => !m)}>{manage ? "Done" : "Limits"}</button>}
-        </div>
-      )}
-      {manage && <Manage session={session} onChanged={onChanged} />}
+      <div className="c-balance-actions">
+        <button type="button" className="m-text-btn c-left" onClick={onAdd}>+ Add money</button>
+        {!empty && <button type="button" className="m-text-btn" onClick={() => setManage((m) => !m)} aria-expanded={manage}>{manage ? "Done" : "Limits"}</button>}
+      </div>
+      <AnimatePresence initial={false}>
+        {manage && (
+          <motion.div key="manage" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: EASE }} style={{ overflow: "hidden" }}>
+            <Manage session={session} onChanged={onChanged} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       {error && <p className="m-error" role="alert">{error}</p>}
     </div>
   );
@@ -160,6 +161,7 @@ function Manage({ session, onChanged }: { session: Session; onChanged: () => voi
   const [active, setActive] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dollars = (s: string) => toUnits(s.replace(/[^0-9.]/g, ""));
   useEffect(() => { policyOf(session.address).then((p) => setActive(p.active)).catch(() => {}); }, [session.address, busy]);
   const run = async (key: string, fn: () => Promise<unknown>) => {
     setBusy(key); setError(null);
@@ -168,11 +170,11 @@ function Manage({ session, onChanged }: { session: Session; onChanged: () => voi
   return (
     <div className="c-manage">
       <div className="c-fields">
-        <label><span>Max per payout</span><input inputMode="decimal" placeholder="$500" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+        <label><span>Max per payment</span><input inputMode="decimal" placeholder="$500" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
         <label><span>Always keep</span><input inputMode="decimal" placeholder="$50" value={keep} onChange={(e) => setKeep(e.target.value)} /></label>
       </div>
       <div className="c-balance-actions">
-        <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollarsIn(budget)} onClick={() => run("limits", () => setPolicy(session, dollarsIn(budget)!, dollarsIn(keep) ?? BigInt(0)))}>
+        <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollars(budget)} onClick={() => run("limits", () => setPolicy(session, dollars(budget)!, dollars(keep) ?? BigInt(0)))}>
           {busy === "limits" ? "Saving…" : "Save limits"}
         </button>
         {active && <button type="button" className="m-text-btn" disabled={!!busy} onClick={() => run("clear", () => clearPolicy(session))}>{busy === "clear" ? "Removing…" : "Remove limits"}</button>}
@@ -180,7 +182,7 @@ function Manage({ session, onChanged }: { session: Session; onChanged: () => voi
       <div className="c-fields">
         <label><span>Withdraw</span><input inputMode="decimal" placeholder="$100" value={out} onChange={(e) => setOut(e.target.value)} /></label>
       </div>
-      <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollarsIn(out)} onClick={() => run("out", () => withdraw(session, dollarsIn(out)!))}>
+      <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollars(out)} onClick={() => run("out", () => withdraw(session, dollars(out)!))}>
         {busy === "out" ? "Withdrawing…" : "Withdraw to wallet"}
       </button>
       {error && <p className="m-error" role="alert">{error}</p>}
@@ -191,90 +193,220 @@ function Manage({ session, onChanged }: { session: Session; onChanged: () => voi
 /* ── Send ────────────────────────────────────────────────────────────────────── */
 
 function Send({ session }: { session: Session }) {
-  const [stage, setStage] = useState<Stage>("say");
+  const fade = useFade();
+  const [stage, setStage] = useState<Stage>("who");
   const [nonce, setNonce] = useState(0);
-  const [text, setText] = useState("");
+  const [people, setPeople] = useState<Member[]>([]);
+  const [amount, setAmount] = useState("");
   const [auditor, setAuditor] = useState("");
   const [showAuditor, setShowAuditor] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [paid, setPaid] = useState<{ id: bigint; hash: string; totalCents: number } | null>(null);
+  const [paid, setPaid] = useState<{ id: bigint; hash: string } | null>(null);
+  const refresh = () => setNonce((n) => n + 1);
 
-  const parsed = useMemo(() => (text.trim() ? parsePayout(text) : null), [text]);
-  const p = useMemo(() => (parsed ? plan(parsed.total, parsed.rows) : null), [parsed]);
-  const ref = useMemo(() => newRef(), [text]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = parsed?.rows ?? [];
+  // Fixed amounts from a pasted list pay exactly those; otherwise the amount is split equally, to the cent.
+  const fixed = people.length > 0 && people.every((p) => p.cents !== undefined);
+  const rows: Row[] = people.map((p) => (fixed ? { name: p.name, contact: p.address, mode: "fixed", value: (p.cents ?? 0) / 100 } : { name: p.name, contact: p.address, mode: "equal", value: 0 }));
+  const p = plan(fixed ? null : Number(amount) || null, rows);
+  const ref = useMemo(() => newRef(), [people, amount]); // eslint-disable-line react-hooks/exhaustive-deps
   const issue =
-    parsed?.questions[0] ?? p?.issue ??
-    (rows.length > MAX_RECIPIENTS ? `Up to ${MAX_RECIPIENTS} people per payout.` : null) ??
-    (p && p.cents.some((c) => fromCents(c) > MAX_ROW) ? "Up to $1,000,000 per person." : null) ??
-    (rows.some((r) => r.contact.toLowerCase() === session.address.toLowerCase()) ? "You can't pay yourself." : null) ??
-    (auditor && !isAddress(auditor) ? "The auditor needs a wallet address." : null);
-  const ready = !!p && !issue && rows.length > 0;
+    (people.length > MAX_RECIPIENTS ? `Up to ${MAX_RECIPIENTS} people per payment.` : null) ??
+    (p.cents.some((c) => fromCents(c) > MAX_ROW) ? "Up to $1,000,000 per person." : null) ??
+    (auditor && !isAddress(auditor) ? "The auditor needs a wallet address." : null) ??
+    p.issue;
 
-  const send = async () => {
-    if (!p || !ready) return;
+  const pay = async () => {
+    if (issue) return;
     setError(null);
     try {
-      const r = await payPrivately(session, rows.map((row, i) => ({ to: row.contact as Address, amount: fromCents(p.cents[i]) })), ref, auditor ? (auditor as Address) : null, setProgress);
-      setPaid({ id: r.id, hash: r.hash, totalCents: p.totalCents });
+      const r = await payPrivately(session, people.map((m, i) => ({ to: m.address as Address, amount: fromCents(p.cents[i]) })), ref, auditor ? (auditor as Address) : null, setProgress);
+      setPaid({ id: r.id, hash: r.hash });
       setStage("done");
-      setNonce((n) => n + 1);
+      refresh();
     } catch (e) { setError(plain(e)); } finally { setProgress(null); }
   };
+  const reset = () => { setPeople([]); setAmount(""); setAuditor(""); setShowAuditor(false); setPaid(null); setStage("who"); };
 
-  if (stage === "done" && paid) {
-    return <Done session={session} paid={paid} onAgain={() => { setText(""); setAuditor(""); setPaid(null); setStage("say"); }} />;
-  }
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {stage === "who" && (
+        <motion.div key="who" className="c-stage" {...fade}>
+          <Balance session={session} nonce={nonce} onAdd={() => setStage("add")} onChanged={refresh} />
+          <Who me={session.address} people={people} setPeople={setPeople} onNext={() => setStage(fixed ? "check" : "amount")} />
+        </motion.div>
+      )}
 
-  if (stage === "check") {
-    return (
-      <>
-        <div className="c-back-row">
-          <button type="button" className="m-back" onClick={() => setStage("say")} aria-label="Back" disabled={!!progress}><ChevronLeft size={18} /></button>
-          <span className="c-back-title">Check it</span>
-        </div>
-        <ul className="c-people">
-          {rows.map((r, i) => (
-            <li key={r.contact}>
-              <span className="i-avatar" aria-hidden>{initials(r.name || r.contact)}</span>
-              <span className="c-person"><b>{r.name || short(r.contact)}</b>{r.name && <small>{short(r.contact)}</small>}</span>
-              <b className="c-amt">{p && p.cents[i] > 0 ? usd(fromCents(p.cents[i])) : "—"}</b>
-            </li>
-          ))}
-        </ul>
-        {p && p.totalCents > 0 && <div className="c-total"><span>Total</span><b>{usd(fromCents(p.totalCents))}</b></div>}
-        {issue && <p className="c-issue" role="status">{issue}</p>}
-        {showAuditor ? (
-          <label className="c-fields c-one"><span>Auditor (sees the total only)</span><input value={auditor} onChange={(e) => setAuditor(e.target.value.trim())} placeholder="0x…" spellCheck={false} /></label>
-        ) : (
-          <button type="button" className="m-text-btn c-left" onClick={() => setShowAuditor(true)}>+ Add an auditor</button>
-        )}
-        <button type="button" className={`pay-send${progress ? " is-busy" : ""}`} onClick={send} disabled={!ready || !!progress} aria-busy={!!progress || undefined}>
-          {progress ? `${PROGRESS[progress]}…` : <><Lock size={15} aria-hidden className="c-inline" /> Pay {p?.totalCents ? usd(fromCents(p.totalCents)) : ""} privately</>}
-        </button>
-        {error && <p className="m-error" role="alert">{error}</p>}
-      </>
-    );
-  }
+      {stage === "add" && (
+        <motion.div key="add" className="c-stage" {...fade}>
+          <AddMoney session={session} onBack={() => setStage("who")} onDone={() => { refresh(); setStage("who"); }} />
+        </motion.div>
+      )}
+
+      {stage === "amount" && (
+        <motion.div key="amount" className="c-stage" {...fade}>
+          <Back title="How much?" onBack={() => setStage("who")} />
+          <PeoplePill people={people} size={36} />
+          <AmountView value={amount} sub={people.length > 1 && p.totalCents > 0 && !p.issue ? `${usd(fromCents(p.cents[people.length - 1]))} each` : "In total"} />
+          <Keypad value={amount} onChange={setAmount} />
+          <button type="button" className="pay-send" disabled={!(Number(amount) > 0) || !!p.issue} onClick={() => setStage("check")}>Next</button>
+        </motion.div>
+      )}
+
+      {stage === "check" && (
+        <motion.div key="check" className="c-stage" {...fade}>
+          <Back title="Check it" onBack={() => setStage(fixed ? "who" : "amount")} disabled={!!progress} />
+          <ul className="c-people">
+            {people.map((m, i) => (
+              <li key={m.key}>
+                <Avatar address={m.address} size={40} ring={false} />
+                <span className="c-person"><b>{m.name || short(m.address)}</b>{m.name && <small>{short(m.address)}</small>}</span>
+                <b className="c-amt">{usd(fromCents(p.cents[i] ?? 0))}</b>
+              </li>
+            ))}
+          </ul>
+          <div className="c-total"><span>Total</span><b>{usd(fromCents(p.totalCents))}</b></div>
+          {issue && <p className="c-issue" role="status">{issue}</p>}
+          {showAuditor ? (
+            <label className="c-fields c-one"><span>Auditor · sees the total only</span><input value={auditor} onChange={(e) => setAuditor(e.target.value.trim())} placeholder="0x…" spellCheck={false} autoFocus /></label>
+          ) : (
+            <button type="button" className="m-text-btn c-left" onClick={() => setShowAuditor(true)}>+ Add an auditor</button>
+          )}
+          <SwipeToConfirm label={`Swipe to pay ${usd(fromCents(p.totalCents))}`} busy={!!progress} busyLabel={progress ? PROGRESS[progress] : null} disabled={!!issue} onConfirm={pay} />
+          {error && <p className="m-error" role="alert">{error}</p>}
+        </motion.div>
+      )}
+
+      {stage === "done" && paid && (
+        <motion.div key="done" className="c-stage" {...fade}>
+          <Done session={session} paid={paid} people={people} onAgain={reset} />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function Back({ title, onBack, disabled }: { title: string; onBack: () => void; disabled?: boolean }) {
+  return (
+    <div className="c-back-row">
+      <button type="button" className="m-back" onClick={onBack} aria-label="Back" disabled={disabled}><ChevronLeft size={18} /></button>
+      <span className="c-back-title">{title}</span>
+    </div>
+  );
+}
+
+/** Who: the people being paid, as profiles. Add one at a time, or paste a list. */
+function Who({ me, people, setPeople, onNext }: { me: string; people: Member[]; setPeople: (f: (p: Member[]) => Member[]) => void; onNext: () => void }) {
+  const [adding, setAdding] = useState(people.length === 0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [addr, setAddr] = useState("");
+  const [name, setName] = useState("");
+  const [paste, setPaste] = useState(false);
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const addrRef = useRef<HTMLInputElement>(null);
+  const sel = people.find((p) => p.key === selected) ?? null;
+
+  const add = () => {
+    const a = addr.trim();
+    if (!isAddress(a)) return setNote("Enter a wallet address (0x…).");
+    if (a.toLowerCase() === me.toLowerCase()) return setNote("That's your own wallet.");
+    if (people.some((p) => p.address.toLowerCase() === a.toLowerCase())) return setNote("Already added.");
+    if (people.length >= MAX_RECIPIENTS) return setNote(`Up to ${MAX_RECIPIENTS} people per payment.`);
+    setPeople((ps) => [...ps.map((p) => ({ ...p, cents: undefined })), { key: nextKey(), address: a, name: name.trim() }]);
+    setAddr(""); setName(""); setNote(null);
+    addrRef.current?.focus();
+  };
+  const readList = () => {
+    const r = parsePayout(text);
+    if (r.questions.length) return setNote(r.questions[0]);
+    const pl = plan(r.total, r.rows);
+    if (pl.issue) return setNote(pl.issue);
+    const fresh = r.rows.filter((row) => row.contact.toLowerCase() !== me.toLowerCase());
+    setPeople(() => fresh.map((row, i) => ({ key: nextKey(), address: row.contact, name: row.name, cents: pl.cents[r.rows.indexOf(row)] ?? pl.cents[i] })));
+    setPaste(false); setAdding(false); setNote(null); setText("");
+  };
 
   return (
     <>
-      <Balance session={session} nonce={nonce} onChanged={() => setNonce((n) => n + 1)} />
       <h1 className="m-ask">Who are you paying?</h1>
-      <div className="m-composer">
-        <label className="sr-only" htmlFor="c-text">Who you&apos;re paying, and how much</label>
-        <textarea id="c-text" className="m-input" rows={5} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)}
-          placeholder={"$90 to 0x3Eeb…, 0xEe04… and 0x0FC2…\nor one per line: Ama 0x… $40"}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) setStage("check"); }} />
-        <button type="button" className="m-send" onClick={() => setStage("check")} disabled={!text.trim()} aria-label="Next"><ArrowUp size={18} strokeWidth={2.5} aria-hidden /></button>
+      <div className="c-who">
+        <PeoplePill people={people} selected={selected} onSelect={setSelected} onAdd={() => { setAdding(true); setPaste(false); setSelected(null); window.setTimeout(() => addrRef.current?.focus(), 30); }} />
+        <AnimatePresence initial={false} mode="wait">
+          {sel ? (
+            <motion.div key={`sel-${sel.key}`} className="c-selected" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <span className="c-person"><b>{sel.name || "No name"}</b><a href={addressUrl(sel.address)} target="_blank" rel="noreferrer">{short(sel.address)}</a></span>
+              <button type="button" className="c-remove" onClick={() => { setPeople((ps) => ps.filter((p) => p.key !== sel.key)); setSelected(null); }} aria-label={`Remove ${sel.name || short(sel.address)}`}><X size={15} aria-hidden /> Remove</button>
+            </motion.div>
+          ) : people.length > 0 ? (
+            <motion.p key="count" className="c-count" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{people.length} {people.length === 1 ? "person" : "people"}</motion.p>
+          ) : null}
+        </AnimatePresence>
       </div>
-      <p className="m-quiet">Only each person sees their own amount.</p>
+
+      <AnimatePresence initial={false} mode="wait">
+        {paste ? (
+          <motion.div key="paste" className="c-form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: EASE }}>
+            <div className="m-composer">
+              <label className="sr-only" htmlFor="c-list">A list of people and amounts</label>
+              <textarea id="c-list" className="m-input c-list" rows={4} value={text} spellCheck={false} autoFocus onChange={(e) => setText(e.target.value)} placeholder={"Ama 0x… $40\nKai 0x… $35"} />
+            </div>
+            <div className="c-balance-actions">
+              <button type="button" className="m-text-btn c-left" onClick={() => setPaste(false)}>Cancel</button>
+              <button type="button" className="m-text-btn" onClick={readList} disabled={!text.trim()}>Use this list</button>
+            </div>
+          </motion.div>
+        ) : adding ? (
+          <motion.form key="add" className="c-form" onSubmit={(e) => { e.preventDefault(); add(); }} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: EASE }}>
+            <div className="c-fields">
+              <label className="c-grow"><span>Wallet</span><input ref={addrRef} value={addr} onChange={(e) => { setAddr(e.target.value.trim()); setNote(null); }} placeholder="0x…" spellCheck={false} autoComplete="off" /></label>
+              <label><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Optional" maxLength={24} /></label>
+            </div>
+            <div className="c-balance-actions">
+              <button type="button" className="m-text-btn c-left" onClick={() => { setPaste(true); setNote(null); }}>Paste a list</button>
+              <button type="submit" className="m-text-btn" disabled={!addr}>Add</button>
+            </div>
+          </motion.form>
+        ) : null}
+      </AnimatePresence>
+      {note && <p className="c-issue" role="status">{note}</p>}
+
+      <button type="button" className="pay-send" disabled={!people.length} onClick={onNext}>{people.length ? "Next" : "Add someone to pay"}</button>
     </>
   );
 }
 
-function Done({ session, paid, onAgain }: { session: Session; paid: { id: bigint; hash: string; totalCents: number }; onAgain: () => void }) {
+function AddMoney({ session, onBack, onDone }: { session: Session; onBack: () => void; onDone: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [gas, setGas] = useState<bigint | null>(null);
+  useEffect(() => { nativeBalance(session.address).then(setGas).catch(() => {}); }, [session.address]);
+  const noGas = gas !== null && gas < BigInt(3e15);
+  const units = toUnits(amount);
+  const go = async () => {
+    if (!units) return;
+    setError(null); setStep("Starting");
+    try { await addTestMoney(session, units, (n, of) => setStep(`Step ${n} of ${of}`)); onDone(); } catch (e) { setError(plain(e)); } finally { setStep(null); }
+  };
+  return (
+    <>
+      <Back title="Add money" onBack={onBack} disabled={!!step} />
+      <AmountView value={amount} sub="Test cUSDC" note="Free on testnet · kept encrypted" />
+      <Keypad value={amount} onChange={setAmount} max={100_000} />
+      {noGas && (
+        <a className="c-gas" href={FAUCET} target="_blank" rel="noreferrer">
+          <span>First, get free tBNB for network fees</span><ArrowUpRight size={15} aria-hidden />
+        </a>
+      )}
+      <SwipeToConfirm label={units ? `Swipe to add ${usd(units)}` : "Enter an amount"} disabled={!units || noGas} busy={!!step} busyLabel={step} onConfirm={go} />
+      {error && <p className="m-error" role="alert">{error}</p>}
+    </>
+  );
+}
+
+function Done({ session, paid, people, onAgain }: { session: Session; paid: { id: bigint; hash: string }; people: Member[]; onAgain: () => void }) {
+  const reduce = useReducedMotion();
   const [p, setP] = useState<Payout | null>(null);
   const [handles, setHandles] = useState<Hex[]>([]);
   const [clear, setClear] = useState<Record<string, bigint | boolean> | null>(null);
@@ -288,28 +420,28 @@ function Done({ session, paid, onAgain }: { session: Session; paid: { id: bigint
     try { setClear(await reveal(session, [p.ok, p.total, ...handles])); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
   };
   const held = clear && p ? clear[p.ok.toLowerCase()] === false : false;
+  const nameOf = (a: string) => people.find((m) => m.address.toLowerCase() === a.toLowerCase())?.name;
+  const recipients = p?.recipients ?? people.map((m) => m.address as Address);
   return (
-    <div className="pay-done c-done">
-      <svg className="pay-check" viewBox="0 0 64 64" aria-hidden><circle cx="32" cy="32" r="29" /><path d="M20 33 l8 8 l16 -18" /></svg>
-      <h1 className="pay-done-amount">{held ? "Held" : "Paid privately"}</h1>
-      <p className="pay-done-sub">{held ? "It went over your balance or limits, so nobody was paid." : `${p?.recipients.length ?? ""} people paid in one transaction.`}</p>
-      {p && (
-        <ul className="c-people">
-          {p.recipients.map((r, i) => (
-            <li key={r}>
-              <span className="i-avatar" aria-hidden>{initials(r)}</span>
-              <span className="c-person"><a href={addressUrl(r)} target="_blank" rel="noreferrer">{short(r)}</a></span>
-              {publicView ? <code className="c-handle">{handles[i] ? `${handles[i].slice(0, 10)}…` : "…"}</code>
-                : <b className="c-amt">{clear && handles[i] ? usd(clear[handles[i].toLowerCase()] as bigint) : "••••"}</b>}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="c-done">
+      <PeoplePill people={recipients.map((a) => ({ key: a, address: a, name: nameOf(a) ?? "" }))} size={48} done={!held} />
+      <motion.h1 className="pay-done-amount" initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : 0.35 }}>{held ? "Held" : "Paid privately"}</motion.h1>
+      <p className="pay-done-sub">{held ? "It went over your balance or limits, so nobody was paid." : "Only each person can see what they got."}</p>
+      <ul className="c-people">
+        {recipients.map((a, i) => (
+          <li key={a}>
+            <Avatar address={a} size={36} ring={false} />
+            <span className="c-person"><b>{nameOf(a) || short(a)}</b>{nameOf(a) && <small>{short(a)}</small>}</span>
+            {publicView ? <code className="c-handle">{handles[i] ? `${handles[i].slice(0, 10)}…` : "…"}</code>
+              : <b className="c-amt">{clear && handles[i] ? usd(clear[handles[i].toLowerCase()] as bigint) : "••••"}</b>}
+          </li>
+        ))}
+      </ul>
       {!clear && !publicView && <button type="button" className="btn-connect pay-again" onClick={open} disabled={busy}>{busy ? "Opening…" : <><Eye size={15} aria-hidden className="c-inline" /> Show amounts</>}</button>}
       <button type="button" className="m-text-btn" onClick={() => setPublicView((v) => !v)}>{publicView ? "Back to my view" : "What everyone else sees"}</button>
       {error && <p className="m-error" role="alert">{error}</p>}
       <div className="c-done-links">
-        <a href={txUrl(paid.hash)} target="_blank" rel="noreferrer" className="m-text-btn m-link">Receipt <ArrowUpRight size={13} aria-hidden /></a>
+        <a href={txUrl(paid.hash)} target="_blank" rel="noreferrer" className="m-text-btn c-link">Receipt <ArrowUpRight size={13} aria-hidden /></a>
         <button type="button" className="m-text-btn" onClick={onAgain}>New payment</button>
       </div>
     </div>
@@ -319,6 +451,7 @@ function Done({ session, paid, onAgain }: { session: Session; paid: { id: bigint
 /* ── Received ────────────────────────────────────────────────────────────────── */
 
 function Received({ session }: { session: Session }) {
+  const fade = useFade();
   const [items, setItems] = useState<{ p: Payout; handle: Hex }[] | null>(null);
   const [clear, setClear] = useState<Record<string, bigint> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -335,16 +468,21 @@ function Received({ session }: { session: Session }) {
     try { setClear((await reveal(session, items.map((x) => x.handle))) as Record<string, bigint>); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
   };
   return (
-    <>
+    <motion.div className="c-stage" {...fade}>
       <h1 className="m-ask">Paid to you</h1>
       {items === null ? <p className="m-quiet c-center"><span className="m-spin" aria-hidden /></p>
-        : items.length === 0 ? <p className="m-quiet">Nothing yet. Payments to {short(session.address)} show up here.</p>
+        : items.length === 0 ? (
+          <div className="c-empty">
+            <span className="c-empty-me"><Avatar address={session.address} size={64} ring={false} /></span>
+            <p className="m-quiet">Nothing yet. Payments to {short(session.address)} show up here.</p>
+          </div>
+        )
         : (
           <>
             <ul className="c-people">
               {items.map(({ p, handle }) => (
                 <li key={p.id.toString()}>
-                  <span className="i-avatar" aria-hidden>{initials(p.payer)}</span>
+                  <Avatar address={p.payer} size={40} ring={false} />
                   <span className="c-person"><b>From {short(p.payer)}</b><small>{new Date(p.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></span>
                   <b className="c-amt">{clear ? usd(clear[handle.toLowerCase()] ?? BigInt(0)) : "••••"}</b>
                 </li>
@@ -355,7 +493,7 @@ function Received({ session }: { session: Session }) {
         )}
       {error && <p className="m-error" role="alert">{error}</p>}
       <Audit session={session} />
-    </>
+    </motion.div>
   );
 }
 
@@ -365,18 +503,18 @@ function Audit({ session }: { session: Session }) {
   const [total, setTotal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!open) return <button type="button" className="m-text-btn" onClick={() => setOpen(true)}>Audit a payout</button>;
+  if (!open) return <button type="button" className="m-text-btn" onClick={() => setOpen(true)}>Audit a payment</button>;
   const check = async () => {
     setBusy(true); setError(null); setTotal(null);
     try {
       const p = await readPayout(BigInt(id));
       setTotal(usd((await reveal(session, [p.total]))[p.total.toLowerCase()] as bigint));
-    } catch (e) { setError(/no payout|UnknownPayout/i.test(String(e)) ? "No payout with that number." : plain(e)); } finally { setBusy(false); }
+    } catch (e) { setError(/UnknownPayout|no payout/i.test(String(e)) ? "No payment with that number." : plain(e)); } finally { setBusy(false); }
   };
   return (
     <div className="c-manage">
       <div className="c-fields">
-        <label><span>Payout number</span><input inputMode="numeric" value={id} onChange={(e) => setId(e.target.value.replace(/\D/g, ""))} placeholder="0" /></label>
+        <label><span>Payment number</span><input inputMode="numeric" value={id} onChange={(e) => setId(e.target.value.replace(/\D/g, ""))} placeholder="0" autoFocus /></label>
       </div>
       {total ? <p className="c-audit">Total paid <b>{total}</b></p>
         : <button type="button" className="m-text-btn c-left" onClick={check} disabled={!id || busy}>{busy ? "Opening…" : "Show total"}</button>}

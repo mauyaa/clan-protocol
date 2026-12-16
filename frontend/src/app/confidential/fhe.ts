@@ -271,6 +271,9 @@ export function plain(e: unknown, fallback = "Something went wrong. Try again.")
   if (/TooManyRecipients/.test(msg)) return `One private payout can pay up to ${MAX_RECIPIENTS} people.`;
   if (/not authorized|NotEntitled|not allowed|ACL|unauthor/i.test(msg)) return "This wallet isn't allowed to open that amount. Only the people it was shared with can.";
   if (/HcuTransaction|HCU/i.test(msg)) return "That payout is too large for one encrypted transaction. Pay fewer people at once.";
+  if (/does not exist|not available|not supported|unsupported method/i.test(msg)) return "Your wallet can't send this kind of transaction. Try MetaMask or another wallet.";
   if (/timeout|timed out|fetch failed|network/i.test(msg)) return "The network didn't answer in time. Check your connection and try again.";
-  return err?.shortMessage || fallback;
+  // Raw wallet or RPC wording reads like a crash; only short, human sentences get through
+  const short = err?.shortMessage?.trim();
+  return short && short.length < 90 && !/0x[0-9a-f]{8}|\(|\{|RPC|method/i.test(short) ? short : fallback;
 }
