@@ -3,12 +3,14 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import ConfidentialLoader from "./ConfidentialLoader";
 
+const SHARE_IMAGE = { url: "/opengraph-image.jpg", width: 1200, height: 630, alt: "clan" };
 const DESCRIPTION = "Pay your team in one transaction without putting anyone's amount on-chain. Encrypted with the Zama Protocol on BNB Smart Chain.";
 export const metadata: Metadata = {
   title: "Private payouts · clan",
   description: DESCRIPTION,
-  openGraph: { title: "clan private payouts", description: DESCRIPTION },
-  twitter: { title: "clan private payouts", description: DESCRIPTION },
+  // Setting a title here replaces the inherited card, so name the site's share image again
+  openGraph: { title: "clan private payouts", description: DESCRIPTION, images: [SHARE_IMAGE] },
+  twitter: { title: "clan private payouts", description: DESCRIPTION, images: [SHARE_IMAGE] },
 };
 export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
 
