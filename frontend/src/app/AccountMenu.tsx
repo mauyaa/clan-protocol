@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, Check, ChevronDown, Copy, Eye, EyeOff, LogOut, RefreshCw, Wallet } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Eye, EyeOff, LogOut, RefreshCw } from "lucide-react";
+import MethodMark, { type Mark } from "./MethodMark";
 
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -10,6 +11,7 @@ type Props = {
   address: string;
   networkName: string;
   via?: string;               // how they signed in: wallet name or email
+  mark: Mark;                 // and its logo: the wallet's own, or clan's email or passkey mark
   onRightNetwork: boolean;
   balance: string | null;      // MON (network fees), formatted; null while loading
   balanceSymbol: string;
@@ -90,7 +92,7 @@ export default function AccountMenu(p: Props) {
         aria-label={`Account ${short(p.address)}${p.onRightNetwork ? "" : ", on the wrong network"}`}
         onClick={(e) => { setViaKeyboard(e.detail === 0); setOpen((o) => !o); }}
       >
-        <span className={p.onRightNetwork ? "acct-dot" : "acct-dot is-wrong"} aria-hidden />
+        <span className="acct-mark" data-wrong={!p.onRightNetwork || undefined} aria-hidden><MethodMark mark={p.mark} size={20} /></span>
         <span className="account-address">{short(p.address)}</span>
         <ChevronDown size={14} strokeWidth={2.25} aria-hidden className="account-chevron" data-open={open} />
       </button>
@@ -110,7 +112,7 @@ export default function AccountMenu(p: Props) {
           >
             {/* Identity */}
             <div className="panel-identity">
-              <span className="panel-avatar" aria-hidden><Wallet size={20} strokeWidth={1.75} /></span>
+              <span className="panel-avatar" aria-hidden><MethodMark mark={p.mark} size={36} /></span>
               <div className="panel-identity-text">
                 <span className="panel-address">{short(p.address)}</span>
                 {p.onRightNetwork

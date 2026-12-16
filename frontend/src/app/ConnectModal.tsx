@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Fingerprint, Loader2, Mail, Search, Wallet } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import MethodMark from "./MethodMark";
 import { useLoginWithEmail, useLoginWithPasskey, useSignupWithPasskey } from "@privy-io/react-auth";
 import { NETWORK_CHAIN, connectDirect, preferredWallet, useDirectWallets, type WalletInfo } from "./wallet-store";
 import { readLastMethod, saveLastMethod, type LastMethod } from "./last-method";
@@ -178,26 +179,24 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   const preferredInfo = preferredWallet();
   const mainWallet = lastWallet ?? (preferredInfo ? wallets.find((w) => w.rdns === preferredInfo.rdns) : undefined);
   const otherWallets = wallets.filter((w) => w.rdns !== mainWallet?.rdns);
-  const walletImg = (w: WalletInfo) => (
-    // eslint-disable-next-line @next/next/no-img-element -- data: URI announced by the wallet
-    <img src={w.icon} alt="" width={20} height={20} />
-  );
   type Row = { key: string; icon: React.ReactNode; label: string; run: () => void };
   const walletRow: Row = mainWallet
-    ? { key: "w", icon: walletImg(mainWallet), label: mainWallet.name, run: () => pickWallet(mainWallet) }
-    : { key: "w", icon: <Wallet size={18} strokeWidth={1.75} aria-hidden />, label: "Wallet", run: onAllWallets };
+    ? { key: "w", icon: <MethodMark mark={{ kind: "wallet", icon: mainWallet.icon }} />, label: mainWallet.name, run: () => pickWallet(mainWallet) }
+    : { key: "w", icon: <MethodMark mark={{ kind: "wallet" }} />, label: "Wallet", run: onAllWallets };
   const emailRow: Row = last?.type === "email"
-    ? { key: "e", icon: <Mail size={18} strokeWidth={1.75} aria-hidden />, label: last.email, run: () => void requestCode(undefined, last.email) }
-    : { key: "e", icon: <Mail size={18} strokeWidth={1.75} aria-hidden />, label: "Email", run: () => { setError(null); setShowEmailForm(true); } };
+    ? { key: "e", icon: <MethodMark mark={{ kind: "email" }} />, label: last.email, run: () => void requestCode(undefined, last.email) }
+    : { key: "e", icon: <MethodMark mark={{ kind: "email" }} />, label: "Email", run: () => { setError(null); setShowEmailForm(true); } };
   const passkeyRow: Row = {
-    key: "p", icon: <Fingerprint size={18} strokeWidth={1.75} aria-hidden />, label: "Passkey",
+    key: "p", icon: <MethodMark mark={{ kind: "passkey" }} />, label: "Passkey",
     run: last?.type === "passkey" ? () => void passkey("use") : () => { setView("passkey"); setError(null); },
   };
   const rows: Row[] = [
     ...(last?.type === "email" ? [emailRow, walletRow, passkeyRow] : last?.type === "passkey" ? [passkeyRow, walletRow, emailRow] : [walletRow, emailRow, passkeyRow]),
-    ...(moreWallets ? otherWallets.map((w) => ({ key: w.rdns, icon: walletImg(w), label: w.name, run: () => pickWallet(w) })) : []),
+    ...(moreWallets ? otherWallets.map((w) => ({ key: w.rdns, icon: <MethodMark mark={{ kind: "wallet", icon: w.icon }} />, label: w.name, run: () => pickWallet(w) })) : []),
     {
-      key: "more", icon: <Search size={18} strokeWidth={1.75} aria-hidden />, label: "Other wallets",
+      key: "more", label: "Other wallets",
+      // The other wallets in this browser, shown by their own logos, until they're listed above
+      icon: <MethodMark mark={{ kind: "more", icons: moreWallets ? [] : otherWallets.map((w) => w.icon) }} />,
       run: otherWallets.length && !moreWallets ? () => setMoreWallets(true) : onAllWallets,
     },
   ];

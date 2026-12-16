@@ -7,6 +7,7 @@ import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { createPublicClient, formatEther, http, stringToHex, toHex } from "viem";
 import { CHAIN, NET } from "./network";
 import AccountMenu from "./AccountMenu";
+import { type Mark } from "./MethodMark";
 import ConnectModal from "./ConnectModal";
 import { saveLastMethod } from "./last-method";
 import { NETWORK_CHAIN, directProvider, disconnectDirect, forgetSavedConnections, setSignedOut, switchDirect, switchProvider, useDirectWallets, useSignedOut, type Eip1193 } from "./wallet-store";
@@ -99,6 +100,12 @@ export default function ConnectButton({ openOnMount = false }: { openOnMount?: b
   const privyWallet = visibleWallets.find((w) => w.walletClientType === "privy") ?? visibleWallets[0];
   const address = direct?.address ?? privyWallet?.address ?? (authenticated ? user?.wallet?.address : undefined);
   const onRightNetwork = direct ? direct.chainId === CHAIN.id : !privyWallet?.chainId || privyWallet.chainId === CHAIN_CAIP;
+  // The logo shown on the connected account: the wallet's own, or clan's email or passkey mark
+  const mark: Mark = direct ? { kind: "wallet", icon: direct.wallet.icon }
+    : privyWallet && privyWallet.walletClientType !== "privy" ? { kind: "wallet", icon: privyWallet.meta?.icon }
+    : user?.email ? { kind: "email" }
+    : user?.linkedAccounts.some((a) => a.type === "passkey") ? { kind: "passkey" }
+    : { kind: "wallet" };
   const via = direct?.wallet.name ?? user?.email?.address ?? (user?.linkedAccounts.some((a) => a.type === "passkey") ? "Passkey" : undefined);
   const settingUp = authenticated && !address; // signed in; Privy is creating the wallet
   const { createWallet } = useCreateWallet();
@@ -252,6 +259,7 @@ export default function ConnectButton({ openOnMount = false }: { openOnMount?: b
           address={address}
           networkName={CHAIN.name}
           via={via}
+          mark={mark}
           onRightNetwork={onRightNetwork}
           balance={balance}
           balanceSymbol={CHAIN.nativeCurrency.symbol}
