@@ -1,85 +1,122 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
-import HeroFlower from "./HeroFlower";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowUpRight, ChevronRight, HandHeart, Lock, Users, Wallet } from "lucide-react";
 import Kinetic from "./Kinetic";
-import { ROLES, SIDES, type Side } from "./roles";
-import { NET } from "./network";
+import { SIDES, WAYS, type Side, type WayIcon } from "./roles";
+import { Avatar, Toggle } from "./confidential/ui";
+import { assignProfiles } from "./profiles";
+import "./confidential/confidential.css";
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-const FOLD_MS = 380; // petals fold upright before the hand-off (HeroFlower: 0.32s)
-const HANDOFF_MS = 900; // cards travel 0.62s; the hidden flower is removed after they land
 
 /**
  * The landing's two scenes on one stage, so moving between them never reloads or flashes:
- *   "/"      — the proposition and the flower.
- *   "/start" — "Where would you like to go?" with one card per role, for individuals or for a business.
- * Get started folds the flower, then the three role petals travel into the cards (shared layout ids).
- * The URL follows with history.pushState, so Back returns to the flower and a refresh keeps the choice.
+ *   "/"      — one line, one sentence, one action, and the clan: a group paid at once, then sealed.
+ *   "/start" — one card with every way in, for individuals or for a business.
+ * The URL follows with history.pushState, so Back returns to the first scene and a refresh keeps the choice.
  */
 export default function Hero() {
   const choosing = usePathname() === "/start";
   const reduce = useReducedMotion();
-  // idle → folding (petals fold upright) → handoff (cards mounted, folded flower kept one beat) → idle
-  const [stage, setStage] = useState<"idle" | "folding" | "handoff">("idle");
-  const [cameFromIntro, setCameFromIntro] = useState(false);
-
-  // When the URL flips, decide the stage in the same render (React's derive-from-props pattern):
-  // arriving at /start mid-fold starts the hand-off; anything else resets.
-  const [prevChoosing, setPrevChoosing] = useState(choosing);
-  if (prevChoosing !== choosing) {
-    setPrevChoosing(choosing);
-    setStage(choosing && stage === "folding" ? "handoff" : "idle");
-  }
-
-  const start = () => {
-    if (stage !== "idle") return;
-    setStage("folding");
-    setCameFromIntro(true);
-    setTimeout(() => {
-      window.history.pushState(null, "", "/start");
-      setTimeout(() => setStage("idle"), HANDOFF_MS);
-    }, reduce ? 0 : FOLD_MS);
-  };
-
+  const start = () => window.history.pushState(null, "", "/start");
+  const scene = { initial: { opacity: 0, y: reduce ? 0 : 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: reduce ? 0 : -12 }, transition: { duration: reduce ? 0 : 0.32, ease: EASE } };
   return (
-    <LayoutGroup>
-      {/* A shared-layout hand-off needs the old petals measured in the same update that adds the cards,
-          so the folded flower stays mounted (hidden, out of flow) until the cards have landed. */}
-      {(!choosing || stage === "handoff") && (
-        <Intro leaving={stage !== "idle"} ghost={choosing} returning={cameFromIntro && !choosing && stage === "idle"} onStart={start} />
+    <AnimatePresence mode="wait" initial={false}>
+      {choosing ? (
+        <motion.div key="start" className="page hero-stage" {...scene}><Chooser /></motion.div>
+      ) : (
+        <motion.div key="intro" className="page hero-stage" {...scene}><Intro onStart={start} /></motion.div>
       )}
-      {choosing && <Chooser handOff={cameFromIntro} />}
-    </LayoutGroup>
+    </AnimatePresence>
   );
 }
 
-function Intro({ leaving, ghost, returning, onStart }: { leaving: boolean; ghost: boolean; returning: boolean; onStart: () => void }) {
+function Intro({ onStart }: { onStart: () => void }) {
   return (
-    <div className={ghost ? "page hero-stage hero-stage-ghost" : "page hero-stage"} aria-hidden={ghost || undefined}>
-      <motion.div
-        className="hero-copy"
-        initial={returning ? { opacity: 0, y: -16 } : false}
-        animate={leaving ? { opacity: 0, y: -16 } : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: EASE }}
-      >
-        <h1 className="hero-title"><Kinetic text="Gratitude, onchain." accent="onchain." /></h1>
-        <p className="hero-sub rise" style={{ ["--d" as string]: "260ms" }}>
-          Every tip reaches the people who earned it — split clearly, paid automatically, and verified on {NET.name}.
-        </p>
-        <button type="button" className="btn-connect hero-cta rise" style={{ ["--d" as string]: "380ms" }} onClick={onStart} disabled={leaving}>
-          Get started
-        </button>
-      </motion.div>
-      <HeroFlower joining={leaving} handingOff={ghost} returning={returning} />
+    <div className="hero-copy">
+      <h1 className="hero-title"><Kinetic text="Your people, paid." accent="paid." /></h1>
+      <p className="hero-sub rise" style={{ ["--d" as string]: "260ms" }}>
+        One payment reaches everyone, to the exact cent. Private when it matters.
+      </p>
+      <div className="hero-actions rise" style={{ ["--d" as string]: "380ms" }}>
+        <button type="button" className="btn-connect hero-cta" onClick={onStart}>Get started</button>
+        <Link href="/confidential" className="hero-quiet"><Lock size={13} strokeWidth={2.2} aria-hidden />Pay privately</Link>
+      </div>
+      <Clan />
     </div>
   );
 }
+
+/* ── The clan: five people paid in one go, then each share sealed ───────────────── */
+
+const PEOPLE = ["0x5a1c0e2b", "0x9f3d71aa", "0x27b4c8e1", "0xc61e09d4", "0x83fa52b7"];
+const SHARES = ["30", "25", "25", "22", "18"]; // adds up to the $120 the caption names
+type Beat = "gather" | "paid" | "sealed";
+
+/**
+ * Decorative and calm: it plays once (people gather, each share lands and is ticked, then the amounts seal), and
+ * rests. Pointing at it lifts the seal for as long as you look. Reduced motion shows the resting state at once.
+ */
+function Clan() {
+  const reduce = useReducedMotion();
+  const [beat, setBeat] = useState<Beat>("gather");
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (reduce) { const t = setTimeout(() => setBeat("sealed"), 0); return () => clearTimeout(t); }
+    const a = setTimeout(() => setBeat("paid"), 1500);
+    const b = setTimeout(() => setBeat("sealed"), 4300);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [reduce]);
+  const faces = assignProfiles(PEOPLE);
+  const shown = beat !== "gather";
+  const sealed = beat === "sealed" && !peek;
+  return (
+    <div className="clan rise" style={{ ["--d" as string]: "560ms" }} aria-hidden onPointerEnter={() => setPeek(true)} onPointerLeave={() => setPeek(false)}>
+      <div className="c-pill is-compact clan-pill" style={{ ["--av" as string]: "var(--clan-av)" }}>
+        <ul className="c-pill-people">
+          {PEOPLE.map((a, i) => (
+            <li key={a} style={{ zIndex: i + 1 }}>
+              <AnimatePresence>
+                {shown && (
+                  <motion.span className={`clan-share${sealed ? " is-sealed" : ""}`}
+                    initial={reduce ? false : { opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.4, delay: reduce || beat === "sealed" ? 0 : i * 0.09, ease: EASE }}>
+                    <span className="clan-share-value">${SHARES[i]}</span>
+                    <span className="clan-share-dots">•••</span>
+                  </motion.span>
+                )}
+              </AnimatePresence>
+              <motion.span className="clan-face" initial={reduce ? false : { opacity: 0, y: 10, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                transition={{ duration: 0.6, delay: reduce ? 0 : 0.7 + i * 0.08, ease: EASE }}>
+                <Avatar address={a} profile={faces.get(a)} size={56} done={shown && !reduce ? beat === "paid" : false} />
+              </motion.span>
+            </li>
+          ))}
+        </ul>
+        <AnimatePresence>
+          {beat === "sealed" && (
+            <motion.span className="clan-lock" initial={reduce ? false : { opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 420, damping: 26 }}>
+              <Lock size={12} strokeWidth={2.6} />
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+      <p className="clan-caption">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={beat === "sealed" ? "s" : "p"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25, ease: EASE }}>
+            {beat === "sealed" ? "Each share, seen only by the person it's for." : "$120 to five people, in one payment."}
+          </motion.span>
+        </AnimatePresence>
+      </p>
+    </div>
+  );
+}
+
+/* ── The ways in ─────────────────────────────────────────────────────────────── */
 
 /** Which side the chooser shows: individual by default, remembered on this device once someone switches. */
 const SIDE_KEY = "weep.side";
@@ -96,92 +133,40 @@ function saveSide(s: Side) {
   window.dispatchEvent(new Event("weep:side"));
 }
 
-/** The employee card's chip: a new tip arrives every few seconds. */
-const ARRIVALS = ["6.00", "4.50", "12.00", "3.25", "8.00"];
-function Arrivals() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    // One pass through the samples, then the chip rests on the last one
-    const id = setInterval(() => { if (!document.hidden) setN((x) => { if (x + 1 >= ARRIVALS.length - 1) clearInterval(id); return Math.min(x + 1, ARRIVALS.length - 1); }); }, 2800);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <span className="role-chip-amount">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.b key={n} initial={{ y: "100%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-100%", opacity: 0 }} transition={{ duration: 0.32, ease: EASE }}>
-          +${ARRIVALS[n]}
-        </motion.b>
-      </AnimatePresence>
-    </span>
-  );
-}
+const ICONS: Record<WayIcon, typeof Lock> = { send: ArrowUpRight, money: Wallet, tip: HandHeart, private: Lock, team: Users };
 
-/** `handOff`: arrived from the flower, so the photos fly in from the petals instead of fading up. */
-function Chooser({ handOff }: { handOff: boolean }) {
-  const lead = handOff ? 0.18 : 0; // let the photos start travelling before the words arrive
+function Chooser() {
   const reduce = useReducedMotion();
   const side = useSyncExternalStore(onSideChange, readSide, () => "individual" as Side);
-  const words = { initial: { opacity: 0, y: reduce ? 0 : 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: reduce ? 0 : -6 }, transition: { duration: reduce ? 0 : 0.2, ease: EASE } };
   return (
-    <div className="page chooser">
-      <div className="chooser-floor" aria-hidden />
-      <div className="chooser-head">
-        <h1 className="chooser-title"><Kinetic text="Where would you like to go?" delay={lead * 1000} /></h1>
-        <div className="side-switch rise" role="radiogroup" aria-label="Who it's for" style={{ ["--d" as string]: `${lead * 1000 + 200}ms` }}>
-          {SIDES.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-checked={side === s.id} className="side-option" onClick={() => saveSide(s.id)}>
-              {side === s.id && <motion.span layoutId="side-thumb" className="side-thumb" transition={{ duration: reduce ? 0 : 0.32, ease: EASE }} />}
-              <span className="side-label">{s.label}</span>
-            </button>
-          ))}
-        </div>
-        <p className="chooser-sub rise" style={{ ["--d" as string]: `${lead * 1000 + 260}ms` }}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={side} className="chooser-sub-text" {...words}>{SIDES.find((s) => s.id === side)!.sub}</motion.span>
-          </AnimatePresence>
-        </p>
+    <div className="ways">
+      <h1 className="ways-title"><Kinetic text="What would you like to do?" /></h1>
+      <div className="ways-switch rise" style={{ ["--d" as string]: "200ms" }}>
+        <Toggle label="Who it's for" value={side} onChange={saveSide} options={SIDES} />
       </div>
-
-      <ul className="chooser-grid">
-        {ROLES.map((r, i) => {
-          const c = r[side];
-          return (
-          <li key={r.id}>
-            <Link href={c.href} className="role-card">
-              <motion.div
-                layoutId={`role-${r.id}`}
-                layoutCrossfade={false}
-                className="role-photo"
-                initial={handOff ? false : { opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ layout: { duration: 0.62, ease: EASE }, duration: 0.5, delay: handOff ? 0 : 0.1 + i * 0.08, ease: EASE }}
-              >
-                <Image src={r.img} alt="" fill sizes="(min-width: 600px) 280px, 64px" />
-                <span className="role-chip" aria-hidden style={{ ["--d" as string]: `${(lead + 0.5 + i * 0.08) * 1000}ms` }}>
-                  {r.id === "employee" ? (<><span className="role-chip-dot" /><Arrivals /><span className="role-chip-muted">{c.chip}</span></>) : (
-                    <AnimatePresence mode="wait" initial={false}><motion.span key={side} {...words}>{c.chip}</motion.span></AnimatePresence>
-                  )}
-                </span>
-              </motion.div>
-              <motion.span
-                className="role-text"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: lead + 0.22 + i * 0.07, ease: EASE }}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span key={side} className="role-words" {...words}>
-                    <span className="role-title">{c.title}</span>
-                    <span className="role-line">{c.line}</span>
-                  </motion.span>
-                </AnimatePresence>
-              </motion.span>
-              <ChevronRight className="role-chevron" size={20} aria-hidden />
-            </Link>
-          </li>
-          );
-        })}
-      </ul>
+      <div className="pay-card ways-card rise" style={{ ["--d" as string]: "280ms" }}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.ul key={side} className="ways-list"
+            initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -6 }}
+            transition={{ duration: reduce ? 0 : 0.2, ease: EASE }}>
+            {WAYS[side].map((w) => {
+              const Icon = ICONS[w.icon];
+              return (
+                <li key={w.href + w.title}>
+                  <Link href={w.href} className="way">
+                    <span className={`way-icon${w.icon === "private" ? " is-private" : ""}`} aria-hidden><Icon size={18} strokeWidth={1.8} /></span>
+                    <span className="way-text">
+                      <span className="way-title">{w.title}</span>
+                      <span className="way-line">{w.line}</span>
+                    </span>
+                    <ChevronRight className="way-chevron" size={18} aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </motion.ul>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

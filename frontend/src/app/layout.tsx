@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AccountDock from "./AccountDock";
-import { NET } from "./network";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,14 +13,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const DESCRIPTION = `Pay a whole group at once, to the exact cent. Say who gets what, check it, and everyone is paid in one ${NET.name} transaction.`;
+const DESCRIPTION = "One payment reaches everyone, to the exact cent. Private when it matters.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://weep-protocol.vercel.app"),
   title: "clan",
   description: DESCRIPTION,
-  openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: gratitude, onchain", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", site: "@WeepProtocol", creator: "@WeepProtocol", title: "clan: gratitude, onchain", description: DESCRIPTION },
+  openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: your people, paid", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", site: "@WeepProtocol", creator: "@WeepProtocol", title: "clan: your people, paid", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

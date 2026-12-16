@@ -517,181 +517,116 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
 .footer-legal a { display: inline-flex; align-items: center; height: var(--footer-h); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-muted); text-decoration: none; white-space: nowrap; transition: color var(--motion-fast-2) var(--ease-standard); }
 .footer-legal a:hover { color: var(--text-secondary); }
 
-/* ── Hero (manual §9.2: one proposition, one line, one primary action) ─────────────
-   The words are centred in the open space; the flower (below) grows out of the footer.
-   Type: display 48/56 from 600px; h1 36/44 on compact screens (structure first, §3.1). */
+/* ── Landing (one proposition, one line, one action) ──────────────────────────────
+   Scene one: the headline, a sentence, the action, and the clan below it. Scene two ("/start"): one card with
+   every way in. Both are centred in the open space and never scroll on a phone. */
 .hero { display: flex; min-height: calc(100dvh - var(--header) - env(safe-area-inset-top, 0px)); }
-/* The stage is a size container so the flower can be sized from the grid (100cqw = grid width). */
-.hero-stage { flex: 1; container-type: inline-size; display: flex; flex-direction: column; align-items: center; }
-.hero-copy {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  padding-block: var(--space-4);
-}
-@media (min-width: 600px) { .hero-copy { padding-block: var(--space-8); } }
+.hero-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hero-copy { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: var(--space-6) var(--space-8); }
 .hero-title {
-  font-size: 36px; line-height: 44px; font-weight: 600; letter-spacing: -0.02em;
-  text-wrap: balance; max-width: 16ch;
+  font-size: 40px; line-height: 46px; font-weight: 600; letter-spacing: -0.035em;
+  text-wrap: balance; max-width: 14ch;
 }
 .hero-sub {
   margin-top: var(--space-4);
   font-size: 16px; line-height: 24px; color: var(--text-secondary);
-  text-wrap: balance; max-width: 46ch;
+  text-wrap: balance; max-width: 34ch;
 }
-.hero-cta { margin-top: var(--space-8); }
+.hero-actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: var(--space-8); }
+.hero-cta { min-width: 168px; }
+.hero-quiet {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--space-2);
+  font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); text-decoration: none;
+  transition: color var(--motion-fast-2) var(--ease-standard);
+}
+.hero-quiet:hover { color: var(--text-primary); }
+.hero-quiet:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: var(--radius-2); }
 @media (min-width: 600px) {
-  .hero-title { font-size: 48px; line-height: 56px; }
+  .hero-title { font-size: 64px; line-height: 68px; }
   .hero-sub { font-size: 18px; line-height: 28px; }
+  .hero-actions { flex-direction: row; gap: var(--space-5); }
 }
 
-/* ── Hero flower ────────────────────────────────────────────────────────────────────
-   Sized by the grid, not by eye (§2.1): it spans the same columns as the words — all 4 on compact,
-   6 of 8 on medium, 6 of 12 from expanded. Five 4:5 petals at 12° steps around a pivot 1.6 petal-heights
-   below them span 2·(2.1H·sin24° + (0.8H·cos24° + H·sin24°)/2) ≈ 2.9H, so H = span / 2.9.
-   Its base drops into the reserved bottom lane, so the petals grow straight out of "Powered by Monad". */
-.flower {
-  --cols: 4;
-  --col: calc((100cqw - (var(--grid-columns) - 1) * var(--grid-gutter)) / var(--grid-columns));
-  --span: calc(var(--cols) * var(--col) + (var(--cols) - 1) * var(--grid-gutter));
-  --petal-h: min(calc(var(--span) / 2.9), 24dvh);
-  --petal-w: calc(var(--petal-h) * .8);
-  position: relative; flex: none; width: 100%; overflow: clip;
-  height: calc(var(--petal-h) * 1.34 + var(--space-6));       /* fan + headroom for the chips */
-  margin-bottom: calc(-1 * (var(--island-h) + var(--space-4)));
-  /* The petals' base fades into the page just above the credit: the bloom rises out of it. */
-  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 calc(var(--petal-h) * .45));
-          mask-image: linear-gradient(to top, transparent 0, #000 calc(var(--petal-h) * .45));
+/* The clan: five portraits in the private pay pill. Each share lands above its person, then seals. */
+.clan { --clan-av: 52px; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: calc(var(--space-12) + 28px); }
+.clan .c-avatar { width: var(--clan-av) !important; height: var(--clan-av) !important; }
+.clan-pill { position: relative; padding: 5px; }
+.clan .c-pill-people > li { margin-left: calc(var(--clan-av) * -0.16) !important; }
+.clan .c-pill-people > li:first-child { margin-left: 0 !important; }
+.clan-face { display: block; }
+.clan-share {
+  position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0;
+  display: grid; place-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-full);
+  font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 11px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-primary); background: #17161b; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 6px 14px -6px rgba(0, 0, 0, .9);
 }
-@media (min-width: 600px) { .flower { --cols: 6; } }
-/* Short screens (small phones, landscape): the flower yields height to the words. */
-@media (max-height: 700px) { .flower { --petal-h: min(calc(var(--span) / 2.9), 16dvh); } }
-/* Rotated 24° about the pivot, the outer petals' lower corners drop 0.3H below the centre petal's base;
-   lifting every base by 0.34H keeps the whole fan inside the box. */
-.flower-petal {
-  position: absolute; left: calc(50% - var(--petal-w) / 2); bottom: calc(var(--petal-h) * .34);
-  width: var(--petal-w); height: var(--petal-h);
+.clan-share > span { grid-area: 1 / 1; transition: opacity .35s var(--ease-standard), filter .35s var(--ease-standard); }
+.clan-share-dots { opacity: 0; filter: blur(4px); letter-spacing: .1em; color: var(--text-muted); }
+.clan-share.is-sealed .clan-share-value { opacity: 0; filter: blur(4px); }
+.clan-share.is-sealed .clan-share-dots { opacity: 1; filter: none; }
+.clan-lock {
+  position: absolute; right: -4px; top: -4px; z-index: 9; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  color: #0d0b14; background: #f5f3fa; box-shadow: 0 0 0 3px var(--bg-canvas, #040208);
 }
-.flower-photo {
-  position: relative; width: 100%; height: 100%; border-radius: var(--radius-4); overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(243, 240, 255, .10), 0 24px 48px -16px rgba(0, 0, 0, .85);
-  filter: saturate(.7) brightness(.8);
-  transition: filter var(--motion-medium-2) var(--ease-standard), box-shadow var(--motion-medium-2) var(--ease-standard);
+.clan-caption { margin: 0; min-height: 20px; font-size: 13px; line-height: 20px; color: var(--text-muted); }
+.clan-caption > span { display: inline-block; }
+@media (min-width: 600px) { .clan { --clan-av: 60px; } }
+@media (min-width: 1024px) and (min-height: 760px) { .clan { --clan-av: 68px; } }
+@media (max-height: 700px) and (max-width: 599px) { .clan { --clan-av: 44px; margin-top: var(--space-10); } .hero-actions { margin-top: var(--space-6); } }
+
+/* Scene two: the ways in, one card in the private pay style. */
+.ways { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; padding-block: var(--space-6) var(--space-8); }
+.ways-title { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.03em; text-align: center; text-wrap: balance; }
+.ways-switch { margin-top: var(--space-5); }
+.ways-card { width: 100%; margin-top: var(--space-6); padding: var(--space-2); gap: 0; }
+.ways-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.ways-list > li + li { border-top: 1px solid var(--pay-line-soft); }
+.way {
+  display: grid; grid-template-columns: 40px 1fr 18px; align-items: center; gap: var(--space-3);
+  min-height: 64px; padding: var(--space-3); border-radius: var(--radius-3); color: var(--text-primary); text-decoration: none;
+  transition: background-color var(--motion-fast-2) var(--ease-standard);
+  -webkit-tap-highlight-color: transparent;
 }
-.flower-photo img { object-fit: cover; }
-.flower-petal[data-lit="true"] .flower-photo {
-  filter: none;
-  box-shadow: 0 0 0 1px rgba(196, 170, 255, .5), 0 24px 48px -16px rgba(0, 0, 0, .85);
+.ways-list > li:has(.way:hover), .ways-list > li:has(.way:hover) + li { border-top-color: transparent; }
+.way:active { background: rgba(243, 240, 255, .06); }
+.way:focus-visible { outline: 2px solid var(--pay-lime); outline-offset: -2px; }
+.way-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2, var(--text-secondary));
+  background: radial-gradient(120% 120% at 50% 0%, #232227, #141317); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
 }
-/* Chips: one rule for every petal — centred on its top edge, straddling it, kept upright. */
-.flower-chip {
-  position: absolute; left: 50%; top: 0; translate: -50% -50%; z-index: 2; white-space: nowrap;
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-full);
-  background: rgba(16, 10, 28, .92); backdrop-filter: blur(10px); border: 1px solid rgba(243, 240, 255, .14);
-  font-size: 12px; line-height: 16px; color: var(--text-secondary);
+.way-icon.is-private { color: var(--pay-ink); background: #f5f3fa; }
+.way-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.way-title { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.way-line { font-size: 13px; line-height: 18px; color: var(--text-secondary); text-wrap: pretty; }
+.way-chevron { color: var(--text-muted); transition: color var(--motion-fast-2) var(--ease-standard), translate var(--motion-fast-2) var(--ease-standard); }
+@media (hover: hover) {
+  .way:hover { background: rgba(243, 240, 255, .045); }
+  .way:hover .way-chevron { color: var(--text-primary); translate: 2px 0; }
 }
-.flower-chip b { font-family: var(--font-geist-mono), ui-monospace, monospace; font-weight: 600; color: var(--text-primary); }
-.flower-chip:not(.flower-chip-tip) b { color: var(--status-success); }
-.flower-dot { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--status-success); box-shadow: none; }
-@media (max-width: 599px) {
-  .flower-chip { height: 24px; padding: 0 var(--space-2); font-size: 11px; }
-  .flower-chip-label, .flower-dot, .flower-cents { display: none; }   /* "+$4" so neighbours never touch */
+@media (min-width: 600px) { .ways-title { font-size: 36px; line-height: 42px; } }
+/* Short phones (down to 320 × 568): everything still fits without scrolling. */
+@media (max-height: 640px) and (max-width: 599px) {
+  .hero-copy { padding-block: var(--space-2); }
+  .hero-title { font-size: 32px; line-height: 36px; }
+  .hero-sub { margin-top: var(--space-3); font-size: 15px; line-height: 22px; }
+  .hero-actions { margin-top: var(--space-4); gap: var(--space-1); }
+  .clan { --clan-av: 40px; margin-top: var(--space-10); }
+  .clan-caption { display: none; }
+  .ways { padding-block: var(--space-2); }
+  .ways-title { font-size: 22px; line-height: 28px; }
+  .ways-switch { margin-top: var(--space-3); }
+  .ways-card { margin-top: var(--space-4); }
+  .way { min-height: 56px; padding-block: var(--space-2); }
+  .hero-stage { margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); }
 }
+/* The narrowest phones: each row is its title alone, so nothing wraps. */
+@media (max-width: 359px) { .way-line { display: none; } .way { min-height: 52px; } }
+@media (prefers-reduced-motion: reduce) { .clan-share > span, .way, .way-chevron { transition: none; } }
+
 /* Each time a tip lands, the Monad mark answers. */
 .powered-by-logo { transition: filter var(--motion-slow-1) var(--ease-standard); }
 html[data-settle="true"] .powered-by-logo { filter: none; }
-@media (prefers-reduced-motion: reduce) { .flower-photo, .powered-by-logo { transition: none; } }
-
-/* During the hand-off the folded flower stays mounted for one beat, out of flow and invisible
-   (the cards have taken over its photos). See Hero.tsx. */
-.hero-stage-ghost { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
-
-/* ── Chooser: "/start" (the landing's second scene) ────────────────────────────────
-   One question, three answers. Compact: a stacked list (thumbnail · name + line · chevron), each row
-   a ≥ 48px touch target. From 600px: three cards in a row spanning the same columns as the flower
-   (6 of 8, then 8 of 12 for a little more presence), capped by height so it never scrolls. */
-.chooser {
-  flex: 1; container-type: inline-size;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding-block: var(--space-8);
-}
-.chooser-head { text-align: center; }
-.chooser-title { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
-.chooser-sub { margin-top: var(--space-2); font-size: 16px; line-height: 24px; color: var(--text-secondary); }
-@media (min-width: 600px) { .chooser-title { font-size: 36px; line-height: 44px; } }
-
-.chooser-grid {
-  width: 100%; margin: var(--space-8) 0 0; padding: 0; list-style: none;
-  display: flex; flex-direction: column; gap: var(--space-3);
-}
-.role-card {
-  position: relative; isolation: isolate; display: grid; grid-template-columns: 64px 1fr 20px; align-items: center; gap: var(--space-4);
-  padding: var(--space-3); border-radius: var(--radius-4);
-  color: var(--text-primary); text-decoration: none; -webkit-tap-highlight-color: transparent;
-  transition: translate var(--motion-medium-2) var(--ease-standard);
-}
-/* The row's surface is its own layer so it can arrive with the words, after the photo has landed
-   (fading the row itself would fade the photo mid-flight). */
-.role-card::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
-  background: rgba(243, 240, 255, .04); border: 1px solid var(--border-subtle);
-  animation: role-surface-in var(--motion-slow-1) var(--ease-entrance) .3s both;
-  transition: background-color var(--motion-fast-2) var(--ease-standard), border-color var(--motion-fast-2) var(--ease-standard);
-}
-@keyframes role-surface-in { from { opacity: 0; } }
-.role-card:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 4px; }
-.role-photo {
-  position: relative; width: 100%; aspect-ratio: var(--photo-ratio, 0.8); border-radius: var(--radius-3); overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(243, 240, 255, .10), 0 24px 48px -16px rgba(0, 0, 0, .85);
-  transition: box-shadow var(--motion-medium-2) var(--ease-standard);
-}
-.role-photo img { object-fit: cover; }
-.role-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.role-title { font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
-.role-line { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
-.role-chevron { color: var(--text-muted); transition: color var(--motion-fast-2) var(--ease-standard), translate var(--motion-fast-2) var(--ease-standard);
-  animation: role-surface-in var(--motion-slow-1) var(--ease-entrance) .4s both; }
-@media (hover: hover) {
-  .role-card:hover::before { background: rgba(243, 240, 255, .07); border-color: var(--border-default); }
-  .role-card:hover .role-chevron { color: var(--text-primary); translate: 2px 0; }
-}
-.role-card:active::before { background: rgba(243, 240, 255, .09); }
-/* Short phones (e.g. 320 × 568): compact rows, and the chooser may use the unused island lane. */
-@media (max-width: 599px) and (max-height: 700px) {
-  .chooser { padding-block: var(--space-4); margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); }
-  .chooser-title { font-size: 24px; line-height: 32px; }
-  .chooser-grid { margin-top: var(--space-6); gap: var(--space-2); }
-  .role-card { grid-template-columns: 48px 1fr 20px; }
-}
-@media (max-width: 599px) and (max-height: 600px) { .role-line { display: none; } .chooser-sub { display: none; } }
-
-@media (min-width: 600px) {
-  .chooser-grid {
-    --cols: 6;
-    --col: calc((100cqw - (var(--grid-columns) - 1) * var(--grid-gutter)) / var(--grid-columns));
-    --span: calc(var(--cols) * var(--col) + (var(--cols) - 1) * var(--grid-gutter));
-    /* Height cap: header, title, switch, words, card text and footer take --chooser-rest; the photos get the rest. */
-    width: min(var(--span), calc((100dvh - var(--chooser-rest)) * var(--photo-ratio, 0.8) * 3 + 2 * var(--grid-gutter)));
-    margin-top: var(--space-10);
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--grid-gutter);
-  }
-  .role-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); padding: 0; container-type: inline-size; }
-  .role-card::before { display: none; }
-  .role-photo { border-radius: var(--radius-4); }
-  .role-chevron { display: none; }
-  /* Hover says "this opens": the outline lights up. Nothing moves. */
-  @media (hover: hover) {
-    .role-card:hover .role-photo { box-shadow: 0 0 0 1px rgba(196, 170, 255, .5), 0 24px 48px -16px rgba(0, 0, 0, .85); }
-  }
-  .role-card:focus-visible .role-photo { box-shadow: 0 0 0 2px var(--border-focus); }
-}
-@media (min-width: 840px) { .chooser-grid { --cols: 8; } }
-/* Laptops and desktops: the chooser uses the lane kept for the removed island, as short phones already do. */
-@media (min-width: 600px) { .chooser { --chooser-rest: 440px; margin-bottom: calc(-1 * (var(--island-h) + var(--space-4))); } }
-/* Short laptop screens: less empty space around the cards first, then the cards ease down a touch. */
-@media (min-width: 600px) and (max-height: 820px) {
-  .chooser { --chooser-rest: 456px; --photo-ratio: 1; padding-block: var(--space-4); }
-  .chooser-grid { margin-top: var(--space-6); }
-}
+@media (prefers-reduced-motion: reduce) { .powered-by-logo { transition: none; } }
 
 /* Secondary button: same geometry as the primary, quieter surface (manual §8.1: one primary per view). */
 .btn-secondary {
@@ -702,7 +637,6 @@ html[data-settle="true"] .powered-by-logo { filter: none; }
 }
 .btn-secondary:hover { background: rgba(243, 240, 255, .09); border-color: rgba(243, 240, 255, .22); }
 .btn-secondary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .role-card, .role-card::before, .role-chevron, .role-photo { transition: none; animation: none; } }
 
 /* ── Motion layer: kinetic type, rises, sheen, halo, floor ─────────────────
    Everything here animates transform/opacity (or a tiny text background), never a live blur or a
@@ -730,54 +664,11 @@ html[data-settle="true"] .powered-by-logo { filter: none; }
 .rise { animation: rise 600ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 
-/* Halo: soft light behind the flower's base that swells each time a tip lands (with the Monad mark). */
-.flower::before {
-  /* Centred on the petals' base, above the faded ground line (the box's mask fades its lowest 0.45H). */
-  content: ""; position: absolute; left: 50%; bottom: calc(var(--petal-h) * .2); translate: -50% 0;
-  width: calc(var(--span) * 1.15); height: calc(var(--petal-h) * 1.3);
-  background: radial-gradient(50% 55% at 50% 80%, rgba(131, 110, 249, .38), rgba(131, 110, 249, .12) 55%, transparent 100%);
-  opacity: .5; scale: .96; pointer-events: none;
-  transition: opacity 700ms var(--ease-standard), scale 700ms var(--ease-standard);
-}
-html[data-settle="true"] .flower::before { opacity: 1; scale: 1.04; }
-
-/* Chooser floor: a faint grid that fades out from the centre — depth for the second scene. Static. */
-.chooser { position: relative; }
-.chooser > :not(.chooser-floor) { position: relative; }
-.chooser-floor {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(243, 240, 255, .075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(243, 240, 255, .075) 1px, transparent 1px);
-  background-size: var(--space-12) var(--space-12); background-position: center center;
-  -webkit-mask-image: radial-gradient(60% 55% at 50% 58%, #000 0%, transparent 100%);
-          mask-image: radial-gradient(60% 55% at 50% 58%, #000 0%, transparent 100%);
-  animation: floor-in 900ms var(--ease-entrance) both;
-}
-@keyframes floor-in { from { opacity: 0; } }
-
-/* Card chip: a small live detail on each photo (≥ 600px; the compact list keeps rows clean). */
-.role-chip { display: none; }
-@media (min-width: 600px) {
-  .role-chip {
-    position: absolute; left: var(--space-3); bottom: var(--space-3); z-index: 2; max-width: calc(100% - 2 * var(--space-3));
-    display: inline-flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3);
-    border-radius: var(--radius-full); white-space: nowrap; overflow: hidden;
-    background: rgba(12, 8, 22, .82); border: 1px solid rgba(243, 240, 255, .14);
-    font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-primary);
-    animation: rise 500ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0ms);
-  }
-  .role-chip-dot { width: 6px; height: 6px; flex: none; border-radius: var(--radius-full); background: var(--status-success); box-shadow: none; animation: chip-pulse 2.8s ease-in-out 4; }
-  .role-chip-amount { position: relative; display: inline-flex; overflow: hidden; height: 16px; }
-  .role-chip-amount b { display: block; font-family: var(--font-geist-mono), ui-monospace, monospace; font-weight: 600; color: var(--status-success); }
-  .role-chip-muted { color: var(--text-secondary); }
-}
 @keyframes chip-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .kinetic-inner, .kinetic-accent, .rise, .chooser-floor, .role-chip, .role-chip-dot { animation: none !important; }
+  .kinetic-inner, .kinetic-accent, .rise { animation: none !important; }
   .kinetic-accent { background: none; color: inherit; }
-  .flower::before { transition: none; }
 }
 
 /* ── Customer: the payment card (/customer) ────────────────────────────────────────
@@ -785,13 +676,13 @@ html[data-settle="true"] .flower::before { opacity: 1; scale: 1.04; }
    Palette (trial on this card first): deep void surfaces, crisp 1px lines, a soft mint green (#A2E980) for action
    and focus, violet and lilac for the split. Mint on ink is 13:1; lilac/violet text on void ≥ 6:1.
    Phone-first; short phones use the unused island lane so nothing scrolls down to 320 × 568. */
-.pay {
+.pay, .ways {
   --pay-void: #0d0b14; --pay-raised: #191426; --pay-well: #141021; --pay-well-line: #221b33;
   --pay-line: #2e2640; --pay-line-soft: #1e192d;
   --pay-lime: #a2e980; --pay-lime-hover: #b6ef9c; --pay-ink: #0a0a0a;
   --pay-violet: #8b5cf6; --pay-lilac: #c4b5fd; --pay-pale: #e9d5ff; --pay-muted: #a78bfa;
-  width: min(100%, 400px);
 }
+.pay { width: min(100%, 400px); }
 .tip-page { flex: 1; display: flex; align-items: center; justify-content: center; padding-block: var(--space-6); }
 .pay-card {
   position: relative; display: flex; flex-direction: column; gap: var(--space-4);
@@ -1265,8 +1156,6 @@ a.e-feed-amount:hover { text-decoration: underline; text-underline-offset: 3px; 
 .side-option:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .side-thumb { position: absolute; inset: 0; border-radius: inherit; background: rgba(243, 240, 255, .1); box-shadow: inset 0 0 0 1px rgba(243, 240, 255, .08); }
 .side-label { position: relative; }
-.chooser-sub-text { display: inline-block; }
-.role-words { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 @media (max-width: 599px) and (max-height: 700px) { .side-switch { margin-top: var(--space-3); } .side-option { height: 32px; } }
 
 /* ── Individual side: Send, My money, Tip. Same card, same type, same lime; laid out for one person. ── */
@@ -1457,10 +1346,6 @@ a.e-feed-amount:hover { text-decoration: underline; text-underline-offset: 3px; 
 /* Individual pages on laptops and desktops: keep clear of the footer only (no lane for the removed island),
    the same as the tip page, so a card that fits the screen never scrolls. */
 @media (pointer: fine), (min-width: 1100px) { body:has(.i-page) .site-main { padding-bottom: calc(var(--footer-h) + var(--bottom-pad) + var(--space-2)); } }
-@media (min-width: 600px) and (max-height: 680px) { .chooser { --photo-ratio: 1.25; } }
-@media (min-width: 600px) and (max-height: 620px) { .chooser { --chooser-rest: 472px; padding-block: var(--space-3); } }
-/* A card too narrow for its chip shows the photo alone rather than a clipped chip. */
-@container (max-width: 199px) { .role-chip { display: none !important; } }
 
 /* Send · states that read as "not yet", not "broken" */
 .i-row .i-avatar.is-empty { color: #8b8598; background: transparent; box-shadow: inset 0 0 0 1px var(--pay-line); }
@@ -1616,11 +1501,9 @@ body:has(.doc) .site-footer { position: relative; }
   .doc-contents a { font-size: 13px; line-height: 18px; }
 }
 
-/* No glows: the drifting background light and the halo behind the landing photos are off. */
-.void-glow, .flower::before { display: none; }
+/* No glows: the drifting background light is off. */
+.void-glow { display: none; }
 
-/* No grid behind the chooser ("Where would you like to go?"), on any screen. */
-.chooser-floor { display: none; }
 
 /* The settlement agent page (/agent): an ENS identity, read live */
 .ag { gap: var(--space-3); }
