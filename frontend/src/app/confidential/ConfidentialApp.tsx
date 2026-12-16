@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, ChevronLeft, Eye, Lock, X } from "lucide-react";
 import type { Address, Hex } from "viem";
-import { connectDirect, directProvider, switchDirect, useDirectWallets } from "../wallet-store";
+import { connectDirect, connectPreferred, directProvider, preferredWallet, restoreAllowed, switchDirect, useDirectWallets, type WalletInfo } from "../wallet-store";
 import { plan, type Row } from "../allocate";
 import { parsePayout } from "./parse";
 import {
@@ -57,9 +57,18 @@ export default function ConfidentialApp() {
     return () => { live = false; };
   }, [address, onBsc]);
 
-  const connect = async (rdns: string) => {
-    setError(null); setConnecting(rdns);
-    try { await connectDirect(rdns, BSC); } catch (e) { setError(plain(e)); } finally { setConnecting(null); }
+  // Connected already, here or on another page: carry it in without asking again
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    if (account || !wallets.length) return;
+    let live = true;
+    restoreAllowed().finally(() => live && setChecked(true));
+    return () => { live = false; };
+  }, [account, wallets.length]);
+
+  const connect = async (rdns?: string) => {
+    setError(null); setConnecting(rdns ?? "preferred");
+    try { await (rdns ? connectDirect(rdns, BSC) : connectPreferred(BSC)); } catch (e) { setError(plain(e)); } finally { setConnecting(null); }
   };
 
   return (
@@ -82,24 +91,12 @@ export default function ConfidentialApp() {
         {!CONTRACT ? (
           <p className="m-quiet">Private pay is coming to this site soon.</p>
         ) : !account ? (
-          <>
-            <h1 className="m-ask">Connect your wallet</h1>
-            <div className="c-wallets">
-              {wallets.length === 0 && <p className="m-quiet">Install MetaMask or another browser wallet to continue.</p>}
-              {wallets.map((w) => (
-                <button key={w.rdns} type="button" className="c-wallet" onClick={() => connect(w.rdns)} disabled={!!connecting}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={w.icon} alt="" width={28} height={28} />
-                  <span>{connecting === w.rdns ? "Connecting…" : w.name}</span>
-                </button>
-              ))}
-            </div>
-          </>
+          <ConnectOne wallets={wallets} connecting={connecting} onConnect={connect} checking={!!wallets.length && !checked} />
         ) : !onBsc ? (
-          <>
-            <h1 className="m-ask">Switch to BNB Smart Chain testnet</h1>
-            <button type="button" className="pay-send" onClick={() => switchDirect(BSC).catch((e) => setError(plain(e)))}>Switch network</button>
-          </>
+          <div className="c-connect">
+            {/* Already connected (perhaps from another page): one press moves the same wallet to BNB Smart Chain */}
+            <button type="button" className="pay-send c-connect-btn" onClick={() => switchDirect(BSC).catch((e) => setError(plain(e)))}>Continue on BNB Smart Chain</button>
+          </div>
         ) : !session ? (
           <p className="m-quiet c-center"><span className="m-spin" aria-hidden /> Getting ready…</p>
         ) : view === "send" ? (
@@ -109,6 +106,51 @@ export default function ConfidentialApp() {
         )}
         {error && <p className="m-error" role="alert">{error}</p>}
       </div>
+    </div>
+  );
+}
+
+/* ── Connect ─────────────────────────────────────────────────────────────────── */
+
+/**
+ * One button. It opens the wallet you use (the last one here, or the browser's own) and moves it to BNB Smart Chain in
+ * the same approval. Anyone with several wallets can pick another underneath; nobody has to.
+ */
+function ConnectOne({ wallets, connecting, onConnect, checking }: { wallets: WalletInfo[]; connecting: string | null; onConnect: (rdns?: string) => void; checking: boolean }) {
+  const [others, setOthers] = useState(false);
+  // Wallets announce themselves a moment after the page loads; only say "no wallet" once they've had time to
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setWaited(true), 900); return () => clearTimeout(t); }, []);
+  const preferred = wallets.length ? preferredWallet() : null;
+  const rest = wallets.filter((w) => w.rdns !== preferred?.rdns);
+  if (!wallets.length) {
+    if (!waited) return <div className="c-connect" aria-busy="true"><span className="pay-send c-connect-btn is-waiting" aria-hidden /></div>;
+    return (
+      <div className="c-connect">
+        <p className="m-quiet">No wallet in this browser. Open this page in your wallet app, or add a wallet like MetaMask, then come back.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="c-connect">
+      <button type="button" className="pay-send c-connect-btn" onClick={() => onConnect()} disabled={!!connecting || checking}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- data: URI announced by the wallet */}
+        {preferred && <img src={preferred.icon} alt="" width={22} height={22} />}
+        <span>{connecting ? "Check your wallet" : "Connect wallet"}</span>
+      </button>
+      {rest.length > 0 && (others ? (
+        <div className="c-wallets">
+          {rest.map((w) => (
+            <button key={w.rdns} type="button" className="c-wallet" onClick={() => onConnect(w.rdns)} disabled={!!connecting}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={w.icon} alt="" width={28} height={28} />
+              <span>{connecting === w.rdns ? "Connecting…" : w.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button type="button" className="m-text-btn c-connect-more" onClick={() => setOthers(true)}>Use another wallet</button>
+      ))}
     </div>
   );
 }

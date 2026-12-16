@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Fingerprint, Loader2, Mail, Search, X } from "lucide-react";
 import { useLoginWithEmail, useLoginWithPasskey, useSignupWithPasskey } from "@privy-io/react-auth";
-import { NETWORK_CHAIN, connectDirect, useDirectWallets, type WalletInfo } from "./wallet-store";
+import { NETWORK_CHAIN, connectDirect, preferredWallet, useDirectWallets, type WalletInfo } from "./wallet-store";
 import { readLastMethod, saveLastMethod, type LastMethod } from "./last-method";
 import { NET } from "./network";
 import { friendly } from "./errors";
@@ -50,6 +50,7 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   // Wallets
   const { wallets } = useDirectWallets();
   const [pickedWallet, setPickedWallet] = useState<WalletInfo | null>(null);
+  const [moreWallets, setMoreWallets] = useState(false);
 
   // Most recent sign-in in this browser, offered first
   const [last, setLast] = useState<LastMethod | null>(null);
@@ -68,12 +69,12 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   useEffect(() => {
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setView("start"); setError(null); setCode(""); setBusy(false); setPickedWallet(null);
+    setView("start"); setError(null); setCode(""); setBusy(false); setPickedWallet(null); setMoreWallets(false);
     const m = readLastMethod();
     const usable = m && (m.type === "email" || m.type === "wallet" || m.type === "all" || m.type === "passkey") ? m : null;
     setLast(usable);
     if (usable?.type === "email") setEmail(usable.email);
-    setShowEmailForm(usable?.type !== "email");
+    setShowEmailForm(false); // email and passkey wait behind one quiet row; the wallet comes first
   }, [open]);
 
   // Focus: first control on open and on each step; Tab stays inside; Esc closes; page behind doesn't scroll
@@ -195,7 +196,10 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
     : view === "wallet" && pickedWallet ? `Open ${pickedWallet.name}`
     : quick ? "Welcome back" : "Sign in";
 
-  const listedWallets = wallets.filter((w) => !(quick && w.rdns === lastWallet?.rdns));
+  // The one wallet a single press opens (wallet-store), and the rest, shown only under "Other wallets"
+  const preferredInfo = preferredWallet();
+  const preferred = preferredInfo ? wallets.find((w) => w.rdns === preferredInfo.rdns) ?? null : null;
+  const otherWallets = wallets.filter((w) => w.rdns !== (lastWallet ?? preferred)?.rdns);
 
   const panelMotion = compact
     ? { initial: reduce ? { opacity: 0 } : { y: "100%" }, animate: { y: 0, opacity: 1, transition: enter }, exit: { y: reduce ? 0 : "100%", opacity: reduce ? 0 : 1, transition: exit } }
@@ -229,21 +233,37 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
 
             {view === "start" && (
               <div className="cm-body">
-                {quick && (
-                  <button type="button" data-autofocus={last?.type === "email" && showEmailForm ? undefined : true} className="cm-btn cm-btn-primary cm-quick" onClick={quick.run} disabled={busy} aria-label={`Continue with ${typeof quick.label === "string" ? quick.label : "last used"}, last used`}>
+                {/* One press to the wallet you use: the last one, or the browser's own. No list unless you ask for one. */}
+                {quick ? (
+                  <button type="button" data-autofocus={showEmailForm ? undefined : true} className="cm-btn cm-btn-primary cm-quick" onClick={quick.run} disabled={busy} aria-label={`Continue with ${typeof quick.label === "string" ? quick.label : "last used"}, last used`}>
                     <span className="cm-quick-icon">{quick.icon}</span>
                     <span className="cm-quick-label">{quick.label}</span>
                     <span className="cm-quick-tag">Last used</span>
                   </button>
+                ) : (
+                  <button type="button" data-autofocus={showEmailForm ? undefined : true} className="cm-btn cm-btn-primary cm-quick" onClick={() => (preferred ? pickWallet(preferred) : onAllWallets())} disabled={busy}>
+                    {preferred && (
+                      // eslint-disable-next-line @next/next/no-img-element -- data: URI announced by the wallet
+                      <span className="cm-quick-icon"><img src={preferred.icon} alt="" width={20} height={20} className="cm-quick-img" /></span>
+                    )}
+                    <span className="cm-quick-label">Connect wallet</span>
+                  </button>
                 )}
-                {quick && error && last?.type === "email" && !showEmailForm && <p className="cm-error" role="alert">{error}</p>}
+                {quick && !lastWallet && (
+                  <button type="button" className="cm-btn cm-btn-secondary" onClick={() => (preferred ? pickWallet(preferred) : onAllWallets())} disabled={busy}>
+                    Connect wallet
+                  </button>
+                )}
+                {quick && error && last?.type === "email" && <p className="cm-error" role="alert">{error}</p>}
+
+                <div className="cm-divider"><span>or</span></div>
 
                 {showEmailForm ? (
                   <form className="cm-email" onSubmit={requestCode} noValidate>
                     <label htmlFor="cm-email" className="cm-label">Email</label>
                     <input
                       id="cm-email"
-                      data-autofocus={quick && !(last?.type === "email") ? undefined : true}
+                      data-autofocus
                       type="email"
                       inputMode="email"
                       autoComplete="email"
@@ -255,43 +275,46 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
                       aria-describedby={error ? "cm-email-error" : undefined}
                     />
                     {error && <p id="cm-email-error" className="cm-error" role="alert">{error}</p>}
-                    <button type="submit" className={`cm-btn ${quick ? "cm-btn-secondary" : "cm-btn-primary"}`} disabled={busy}>
+                    <button type="submit" className="cm-btn cm-btn-secondary" disabled={busy}>
                       {busy && <Loader2 size={16} className="cm-spin" aria-hidden />}
-                      {busy ? "Sending code" : "Continue with email"}
+                      {busy ? "Sending code" : "Send me a code"}
                     </button>
                   </form>
                 ) : (
-                  <button type="button" className="cm-btn cm-btn-secondary" onClick={() => { setEmail(""); setError(null); setShowEmailForm(true); }}>
-                    Use a different email
-                  </button>
+                  <div className="cm-pair">
+                    <button type="button" className="cm-btn cm-btn-secondary" onClick={() => { setError(null); setShowEmailForm(true); }} disabled={busy}>
+                      <Mail size={16} strokeWidth={1.75} aria-hidden />
+                      Email
+                    </button>
+                    <button type="button" className="cm-btn cm-btn-secondary" onClick={() => { setView("passkey"); setError(null); }} disabled={busy}>
+                      <Fingerprint size={16} strokeWidth={1.75} aria-hidden />
+                      Passkey
+                    </button>
+                  </div>
                 )}
 
-                <button type="button" className="cm-btn cm-btn-secondary" onClick={() => { setView("passkey"); setError(null); }} disabled={busy}>
-                  <Fingerprint size={16} strokeWidth={1.75} aria-hidden />
-                  Continue with a passkey
-                </button>
-
-                <div className="cm-divider"><span>or</span></div>
-
-                <ul className="cm-wallets" aria-label="Wallets">
-                  {listedWallets.map((w) => (
-                    <li key={w.rdns}>
-                      <button type="button" className="cm-row" onClick={() => pickWallet(w)}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data: URIs announced by the extension */}
-                        <img src={w.icon} alt="" width={24} height={24} className="cm-row-icon" />
-                        <span className="cm-row-name">{w.name}</span>
-                        <span className="cm-tag">Installed</span>
+                {moreWallets ? (
+                  <ul className="cm-wallets" aria-label="Wallets">
+                    {otherWallets.map((w) => (
+                      <li key={w.rdns}>
+                        <button type="button" className="cm-row" onClick={() => pickWallet(w)}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- wallet icons are data: URIs announced by the extension */}
+                          <img src={w.icon} alt="" width={24} height={24} className="cm-row-icon" />
+                          <span className="cm-row-name">{w.name}</span>
+                          <span className="cm-tag">Installed</span>
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button type="button" className="cm-row" onClick={onAllWallets}>
+                        <span className="cm-row-icon cm-row-glyph"><Search size={16} strokeWidth={2} aria-hidden /></span>
+                        <span className="cm-row-name">A wallet on your phone, or any other</span>
                       </button>
                     </li>
-                  ))}
-                  <li>
-                    <button type="button" className="cm-row" onClick={onAllWallets}>
-                      <span className="cm-row-icon cm-row-glyph"><Search size={16} strokeWidth={2} aria-hidden /></span>
-                      <span className="cm-row-name">{listedWallets.length ? "Other wallets" : "Connect a wallet"}</span>
-                      <span className="cm-row-hint">600+</span>
-                    </button>
-                  </li>
-                </ul>
+                  </ul>
+                ) : (
+                  <button type="button" className="cm-link cm-more" onClick={() => setMoreWallets(true)}>Other wallets</button>
+                )}
 
                 {/* New tab, so the sign-in in progress is never lost */}
                 <p className="cm-legal">

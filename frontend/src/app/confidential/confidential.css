@@ -151,3 +151,10 @@ span.c-pill-person { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .c-pill-people > li, .c-key::before, .c-pill-add, .c-amount-figure { transition: none; }
 }
+
+/* ── Connect: one button ─────────────────────────────────── */
+.c-connect { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); padding-block: var(--space-2); }
+.c-connect-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.c-connect-btn img { border-radius: 6px; }
+.c-connect-more { align-self: center; }
+.c-connect-btn.is-waiting { opacity: .35; pointer-events: none; }

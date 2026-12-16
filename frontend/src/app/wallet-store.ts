@@ -212,6 +212,44 @@ export function useDirectWallets() {
   );
 }
 
+/**
+ * The wallet one "Connect wallet" press should open, with no list to choose from: the one used last here if it's still
+ * installed, otherwise the browser's own wallet (the one answering window.ethereum), otherwise the only one installed.
+ * Several wallets and no way to tell: the first that announced itself. Null only when no wallet is installed.
+ */
+export function preferredWallet(): WalletInfo | null {
+  if (!wallets.length) return null;
+  const last = safeGet(LAST_KEY);
+  const byLast = last ? wallets.find((w) => w.info.rdns === last) : undefined;
+  if (byLast) return byLast.info;
+  const injected = typeof window !== "undefined" ? (window as unknown as { ethereum?: unknown }).ethereum : undefined;
+  const byDefault = injected ? wallets.find((w) => w.provider === injected) : undefined;
+  return (byDefault ?? wallets[0]).info;
+}
+
+/**
+ * Pick up a wallet that already allows this site, with no prompt (eth_accounts never opens one): the preferred wallet
+ * first, then the rest. This is how a connection made on another page (the header, the sign-in window, a wallet's own
+ * "connected sites") carries into pages that use wallets directly. Does nothing after someone signed out on purpose.
+ */
+export async function restoreAllowed(): Promise<boolean> {
+  if (account || safeGet("weep.signedOut") === "1") return !!account;
+  const first = preferredWallet()?.rdns;
+  const order = [...wallets].sort((a, b) => Number(b.info.rdns === first) - Number(a.info.rdns === first));
+  for (const d of order) {
+    await restore(d);
+    if (account) { safeSet(LAST_KEY, d.info.rdns); return true; }
+  }
+  return false;
+}
+
+/** One press: connect the preferred wallet (see above) and, with a target, move it to that network. */
+export async function connectPreferred(target?: ChainSpec): Promise<DirectAccount> {
+  const w = preferredWallet();
+  if (!w) throw new Error("No wallet found in this browser. Open this page in your wallet app, or install a wallet.");
+  return connectDirect(w.rdns, target);
+}
+
 /** The provider of the wallet connected directly (EIP-6963), for sending transactions. */
 export function directProvider(): Eip1193 | null {
   if (!account) return null;

@@ -140,7 +140,7 @@
               transform var(--motion-fast-2) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
-.btn-connect { background: var(--text-primary); color: #0b0614; border: 1px solid var(--text-primary); }
+.btn-connect { background: var(--text-primary); color: #0a0a0a; border: 1px solid var(--text-primary); }
 .btn-connect:hover { background: #ffffff; }
 .btn-connect:active, .btn-account:active { transform: scale(.98); }
 .btn-connect:focus-visible, .btn-account:focus-visible { outline-offset: 2px; }
@@ -150,7 +150,7 @@
   --status-success: #4ade80;
   --status-warning: #fcd34d;
   --status-danger: #f97066;
-  --surface-overlay: #0e0a1a;
+  --surface-overlay: #141416;
   --border-subtle: rgba(250, 250, 250, .08);
   --border-default: rgba(250, 250, 250, .14);
 }
@@ -290,7 +290,7 @@
 .btn-connect:disabled { cursor: progress; }
 .btn-spinner {
   position: absolute; inset: 0; margin: auto; width: 16px; height: 16px;
-  border-radius: var(--radius-full); border: 2px solid rgba(11, 6, 20, .25); border-top-color: #0b0614;
+  border-radius: var(--radius-full); border: 2px solid rgba(10, 10, 10, .25); border-top-color: #0a0a0a;
   animation: btn-spin 700ms linear infinite;
 }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
@@ -407,6 +407,9 @@
 .cm-code:focus-within .cm-cell[data-active="true"] { border-color: var(--border-focus); box-shadow: 0 0 0 2px rgba(169, 150, 255, .25); }
 .cm-code[data-busy="true"] .cm-cell { opacity: .6; }
 .cm-status { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 14px; line-height: 20px; color: var(--text-muted); }
+/* Email and passkey: two quiet buttons side by side, under the one wallet button */
+.cm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.cm-link.cm-more { align-self: center; min-height: 36px; font-size: 13px; }
 .cm-links { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--text-muted); font-size: 14px; }
 .cm-link {
   min-height: var(--control-md); padding: 0 var(--space-1); border: 0; background: transparent; cursor: pointer;
@@ -968,7 +971,7 @@ html[data-settle="true"] .powered-by-logo { filter: none; }
 @media (prefers-reduced-motion: reduce) { .acct-dot { animation: none; } .btn-connect, .btn-account { transition: none; } }
 
 /* "Get started" stays white, with the faintest lavender in it, and a soft purple glow. */
-.hero-cta.btn-connect { background: #f6f3ff; border-color: #f6f3ff; color: #0b0614; box-shadow: none; }
+.hero-cta.btn-connect { background: #fafafa; border-color: #fafafa; color: #0a0a0a; box-shadow: none; }
 .hero-cta.btn-connect:hover:not(:disabled) { background: #fff; box-shadow: none; }
 
 /* ── Customer on phones and tablets: a bottom sheet ───────────────────────────────────────────────
@@ -1250,7 +1253,7 @@ a.e-feed-amount:hover { text-decoration: underline; text-underline-offset: 3px; 
 .i-fund-head { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #c9bdff; }
 .i-fund-text { font-size: 14px; line-height: 20px; color: #e4e4e7; }
 .i-fund-from { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: #a1a1aa; }
-.i-fund-from select { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #14111f; color: #fff; font: inherit; font-size: 16px; }
+.i-fund-from select { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #141416; color: #fff; font: inherit; font-size: 16px; }
 .i-fund-quote { display: grid; gap: 6px; margin: 0; font-size: 14px; line-height: 20px; }
 .i-fund-quote div { display: flex; justify-content: space-between; gap: var(--space-3); }
 .i-fund-quote dt { color: #a1a1aa; }
@@ -1332,7 +1335,7 @@ a.e-feed-amount:hover { text-decoration: underline; text-underline-offset: 3px; 
 }
 
 /* Tip: the viewfinder */
-.t-finder { position: relative; aspect-ratio: 1 / 1; max-height: 52vh; width: 100%; margin-inline: auto; border-radius: var(--radius-4); overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #1a1428, #0b0912); border: 1px solid var(--pay-line); display: grid; place-items: center; }
+.t-finder { position: relative; aspect-ratio: 1 / 1; max-height: 52vh; width: 100%; margin-inline: auto; border-radius: var(--radius-4); overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #1a1a1d, #0b0b0d); border: 1px solid var(--pay-line); display: grid; place-items: center; }
 .t-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 300ms var(--ease-standard); }
 .t-finder.is-live .t-video { opacity: 1; }
 .t-corners { position: absolute; inset: 18%; pointer-events: none; }
