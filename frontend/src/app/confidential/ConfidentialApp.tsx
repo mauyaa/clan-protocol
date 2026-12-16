@@ -1,525 +1,386 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Check, Eye, EyeOff, Globe, Loader2, Lock, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUp, ArrowUpRight, ChevronLeft, Eye, Lock } from "lucide-react";
 import type { Address, Hex } from "viem";
 import { connectDirect, directProvider, switchDirect, useDirectWallets } from "../wallet-store";
 import { plan } from "../allocate";
 import { parsePayout } from "./parse";
 import {
-  BSC, CONTRACT, CUSDC, FAUCET, MAX_RECIPIENTS, MAX_ROW, UNIT, addressUrl, allowWeep, clearPolicy, confidentialBalance, deposit, fromCents,
-  getTestDollars, isOperator, isZeroHandle, nativeBalance, newRef, openSession, paidAll, paidTo, payPrivately, plain, plainUsdc, policyOf,
-  readPayout, receivedBy, reveal, sentBy, setPolicy, short, treasuryHandle, txUrl, usd, withdraw, type Payout, type Progress, type Session,
+  BSC, CONTRACT, FAUCET, MAX_RECIPIENTS, MAX_ROW, UNIT, addTestMoney, addressUrl, clearPolicy, fromCents, isZeroHandle, nativeBalance,
+  newRef, openSession, paidAll, paidTo, payPrivately, plain, policyOf, readPayout, receivedBy, reveal, setPolicy, short, treasuryHandle,
+  txUrl, usd, withdraw, type Payout, type Progress, type Session,
 } from "./fhe";
 import "./confidential.css";
 
-type Tab = "pay" | "received" | "audit" | "public";
-const TABS: { id: Tab; label: string; who: string }[] = [
-  { id: "pay", label: "Pay", who: "For the payer" },
-  { id: "received", label: "Received", who: "For each recipient" },
-  { id: "audit", label: "Audit", who: "For a named auditor" },
-  { id: "public", label: "Public view", who: "What anyone sees" },
-];
+/**
+ * Private pay, one card like Send: connect → (add test money) → who are you paying → check → paid.
+ * Amounts are encrypted in the browser before they leave it; numbers show only when the wallet allowed to see them opens them.
+ */
+type View = "send" | "received";
+type Stage = "say" | "check" | "done";
 const isAddress = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
 const dollarsIn = (s: string) => {
   const n = Number(s.replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * 100)) * (UNIT / BigInt(100)) : null;
 };
-const when = (t: number) => new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const PROGRESS: Record<Progress, string> = { encrypt: "Encrypting amounts in your browser", sign: "Confirm in your wallet", settle: "Settling on BNB Smart Chain" };
-
-/** A value that is private on-chain: shows as locked until the wallet allowed to read it opens it. */
-function Secret({ value, onReveal, busy, label }: { value: string | null; onReveal?: () => void; busy?: boolean; label: string }) {
-  if (value !== null) return <span className="c-secret is-open"><Eye size={13} aria-hidden /> {value}</span>;
-  return (
-    <button type="button" className="c-secret" onClick={onReveal} disabled={!onReveal || busy} aria-label={`Reveal ${label}`}>
-      {busy ? <Loader2 size={13} className="c-spin" aria-hidden /> : <Lock size={13} aria-hidden />} {busy ? "Opening…" : "Encrypted · reveal"}
-    </button>
-  );
-}
-const Public = () => <span className="c-tag is-public"><Globe size={11} aria-hidden /> Public</span>;
-const Private = () => <span className="c-tag is-private"><Lock size={11} aria-hidden /> Encrypted</span>;
+const initials = (n: string) => n.replace(/^0x/i, "").trim().slice(0, 2).toUpperCase() || "?";
+const PROGRESS: Record<Progress, string> = { encrypt: "Encrypting", sign: "Confirm in your wallet", settle: "Paying" };
 
 export default function ConfidentialApp() {
   const { wallets, account } = useDirectWallets();
-  const [tab, setTab] = useState<Tab>("pay");
   const [opened, setOpened] = useState<Session | null>(null);
-  const [connectError, setConnectError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
+  const [view, setView] = useState<View>("send");
   const onBsc = account?.chainId === BSC.id;
   const address = (account?.address ?? null) as Address | null;
-
-  // One encryption session per wallet on BNB testnet; a different wallet or network makes it stale.
   const session = opened && address && onBsc && opened.address.toLowerCase() === address.toLowerCase() ? opened : null;
+
   useEffect(() => {
     let live = true;
     const provider = directProvider();
     if (!address || !onBsc || !provider) return;
-    openSession(provider, address).then((s) => live && setOpened(s)).catch((e) => live && setConnectError(plain(e, "Couldn't start encryption in this browser.")));
+    openSession(provider, address).then((s) => live && setOpened(s)).catch((e) => live && setError(plain(e)));
     return () => { live = false; };
   }, [address, onBsc]);
 
   const connect = async (rdns: string) => {
-    setConnectError(null); setConnecting(rdns);
-    try { await connectDirect(rdns, BSC); } catch (e) { setConnectError(plain(e)); } finally { setConnecting(null); }
-  };
-  const toBsc = async () => {
-    setConnectError(null);
-    try { await switchDirect(BSC); } catch (e) { setConnectError(plain(e)); }
+    setError(null); setConnecting(rdns);
+    try { await connectDirect(rdns, BSC); } catch (e) { setError(plain(e)); } finally { setConnecting(null); }
   };
 
   return (
-    <div className="c-app">
-      <section className="c-intro">
-        <span className="c-pill"><ShieldCheck size={13} aria-hidden /> Zama Protocol · BNB Smart Chain testnet</span>
-        <h1>Pay your team. <span>Nobody else sees the amounts.</span></h1>
-        <p>
-          Weep works out every share to the cent, encrypts each amount in your browser, and pays everyone in one transaction.
-          The chain checks your budget and balance without ever seeing a number. Each person can open only what they were paid.
-        </p>
-        <ul className="c-trust">
-          <li><Check size={14} aria-hidden /> Amounts encrypted before they leave this device</li>
-          <li><Check size={14} aria-hidden /> All paid in full, or nobody paid</li>
-          <li><Check size={14} aria-hidden /> No server, no model, no admin key</li>
-        </ul>
-      </section>
+    <div className="pay m-wide">
+      <div className="pay-card c-card">
+        <header className="pay-to">
+          <span className="c-lock" aria-hidden><Lock size={15} /></span>
+          <span className="pay-to-text">
+            <span className="pay-to-name">Private pay</span>
+            <span className="pay-status"><span className="pay-live" aria-hidden />Amounts stay encrypted</span>
+          </span>
+          {session && (
+            <span className="c-switch" role="tablist" aria-label="View">
+              <button type="button" role="tab" aria-selected={view === "send"} onClick={() => setView("send")}>Send</button>
+              <button type="button" role="tab" aria-selected={view === "received"} onClick={() => setView("received")}>Received</button>
+            </span>
+          )}
+        </header>
 
-      {!CONTRACT && (
-        <p className="c-banner" role="status"><TriangleAlert size={15} aria-hidden /> Private payouts aren&apos;t deployed on this site yet. Set NEXT_PUBLIC_CONFIDENTIAL_PAY.</p>
-      )}
-
-      <section className="c-wallet" aria-label="Wallet">
-        {!account ? (
+        {!CONTRACT ? (
+          <p className="m-quiet">Private pay is coming to this site soon.</p>
+        ) : !account ? (
           <>
-            <div className="c-wallet-text"><Wallet size={16} aria-hidden /><span>Connect a browser wallet to pay or to open what you were paid. Viewing the public side needs no wallet.</span></div>
-            <div className="c-wallet-list">
-              {wallets.length === 0 && <span className="c-quiet">No browser wallet found. Install MetaMask, Rabby or OKX Wallet.</span>}
+            <h1 className="m-ask">Connect your wallet</h1>
+            <div className="c-wallets">
+              {wallets.length === 0 && <p className="m-quiet">Install MetaMask or another browser wallet to continue.</p>}
               {wallets.map((w) => (
-                <button key={w.rdns} type="button" className="c-btn" onClick={() => connect(w.rdns)} disabled={!!connecting}>
+                <button key={w.rdns} type="button" className="c-wallet" onClick={() => connect(w.rdns)} disabled={!!connecting}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={w.icon} alt="" width={18} height={18} /> {connecting === w.rdns ? "Connecting…" : w.name}
+                  <img src={w.icon} alt="" width={24} height={24} />
+                  <span>{connecting === w.rdns ? "Connecting…" : w.name}</span>
                 </button>
               ))}
             </div>
           </>
         ) : !onBsc ? (
-          <div className="c-wallet-row">
-            <span className="c-wallet-text"><TriangleAlert size={16} aria-hidden /> {short(account.address)} is on another network.</span>
-            <button type="button" className="c-btn is-primary" onClick={toBsc}>Switch to BNB testnet</button>
-          </div>
+          <>
+            <h1 className="m-ask">Switch to BNB Smart Chain testnet</h1>
+            <button type="button" className="pay-send" onClick={() => switchDirect(BSC).catch((e) => setError(plain(e)))}>Switch network</button>
+          </>
+        ) : !session ? (
+          <p className="m-quiet c-center"><span className="m-spin" aria-hidden /> Getting ready…</p>
+        ) : view === "send" ? (
+          <Send session={session} />
         ) : (
-          <WalletLine address={account.address as Address} ready={!!session} />
+          <Received session={session} />
         )}
-        {connectError && <p className="c-error" role="alert">{connectError}</p>}
-      </section>
-
-      <nav className="c-tabs" role="tablist" aria-label="Who are you">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="c-tab" onClick={() => setTab(t.id)}>
-            <b>{t.label}</b><span>{t.who}</span>
-          </button>
-        ))}
-      </nav>
-
-      <div role="tabpanel">
-        {tab === "pay" && <PayTab session={session} />}
-        {tab === "received" && <ReceivedTab session={session} />}
-        {tab === "audit" && <AuditTab session={session} />}
-        {tab === "public" && <PublicTab session={session} />}
+        {error && <p className="m-error" role="alert">{error}</p>}
       </div>
     </div>
   );
 }
 
-function WalletLine({ address, ready }: { address: Address; ready: boolean }) {
-  const [gas, setGas] = useState<bigint | null>(null);
-  useEffect(() => { nativeBalance(address).then(setGas).catch(() => {}); }, [address]);
-  const low = gas !== null && gas < BigInt(5e15);
-  return (
-    <div className="c-wallet-row">
-      <span className="c-wallet-text">
-        <span className="c-dot" aria-hidden /> <a href={addressUrl(address)} target="_blank" rel="noreferrer">{short(address)}</a>
-        <span className="c-quiet">· {gas === null ? "…" : `${(Number(gas) / 1e18).toFixed(4)} tBNB`} · {ready ? "encryption ready" : "starting encryption…"}</span>
-      </span>
-      {low && <a className="c-btn" href={FAUCET} target="_blank" rel="noreferrer">Get tBNB for fees <ArrowUpRight size={13} aria-hidden /></a>}
-    </div>
-  );
-}
+/* ── Balance: hidden until you open it ───────────────────────────────────────── */
 
-function useAction() {
+function Balance({ session, nonce, onChanged }: { session: Session; nonce: number; onChanged: () => void }) {
+  const [handle, setHandle] = useState<Hex | null>(null);
+  const [shown, setShown] = useState<{ h: Hex; v: bigint } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ label: string; hash?: string } | null>(null);
-  const run = useCallback(async (key: string, fn: () => Promise<{ label: string; hash?: string } | void>) => {
-    setBusy(key); setError(null); setDone(null);
-    try { const r = await fn(); if (r) setDone(r); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
-  }, []);
-  return { busy, error, done, run, setError };
-}
+  const [gas, setGas] = useState<bigint | null>(null);
+  const [manage, setManage] = useState(false);
+  useEffect(() => { treasuryHandle(session.address).then(setHandle).catch(() => {}); nativeBalance(session.address).then(setGas).catch(() => {}); }, [session.address, nonce]);
 
-function Result({ error, done }: { error: string | null; done: { label: string; hash?: string } | null }) {
-  if (error) return <p className="c-error" role="alert">{error}</p>;
-  if (done) return <p className="c-ok" role="status"><Check size={13} aria-hidden /> {done.label}{done.hash && <> · <a href={txUrl(done.hash)} target="_blank" rel="noreferrer">transaction <ArrowUpRight size={12} aria-hidden /></a></>}</p>;
-  return null;
-}
+  const empty = handle !== null && isZeroHandle(handle);
+  const value = empty ? BigInt(0) : shown && shown.h === handle ? shown.v : null;
+  const open = async () => {
+    if (!handle) return;
+    setBusy("open"); setError(null);
+    try { setShown({ h: handle, v: (await reveal(session, [handle]))[handle.toLowerCase()] as bigint }); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
+  };
+  const add = async () => {
+    setBusy("add"); setError(null);
+    try { await addTestMoney(session, BigInt(1000) * UNIT, (n, of) => setBusy(`add ${n}/${of}`)); onChanged(); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
+  };
+  const noGas = gas !== null && gas < BigInt(3e15);
 
-/* ── Pay ─────────────────────────────────────────────────────────────────────── */
-
-function PayTab({ session }: { session: Session | null }) {
-  const a = useAction();
-  const [nonce, setNonce] = useState(0); // bumps after each change so encrypted reads refresh
-  const [plainBal, setPlainBal] = useState<bigint | null>(null);
-  const [cBal, setCBal] = useState<string | null>(null);
-  const [treasury, setTreasury] = useState<Hex | null>(null);
-  const [treasuryClear, setTreasuryClear] = useState<string | null>(null);
-  const [operator, setOperator] = useState<boolean | null>(null);
-  const [policy, setPolicyState] = useState<{ budget: Hex; reserve: Hex; version: number; active: boolean } | null>(null);
-  const [policyClear, setPolicyClear] = useState<string | null>(null);
-  const [amount, setAmount] = useState("250");
-  const [budget, setBudget] = useState("");
-  const [reserve, setReserve] = useState("");
-
-  const me = session?.address ?? null;
-  useEffect(() => {
-    if (!me || !CONTRACT) return;
-    plainUsdc(me).then(setPlainBal).catch(() => {});
-    treasuryHandle(me).then(setTreasury).catch(() => {});
-    policyOf(me).then(setPolicyState).catch(() => {});
-    if (session) isOperator(session).then(setOperator).catch(() => {});
-  }, [me, session, nonce]);
-  // After a change, opened numbers are stale: close them and read the new handles.
-  const refresh = () => { setCBal(null); setTreasuryClear(null); setPolicyClear(null); setNonce((n) => n + 1); };
-
-  if (!session) return <Locked text="Connect a wallet on BNB Smart Chain testnet to pay privately." />;
-
-  const dep = dollarsIn(amount);
   return (
-    <div className="c-grid">
-      <article className="c-card">
-        <header><span className="c-step">1</span><h2>Test dollars</h2></header>
-        <p className="c-quiet">Weep pays in cUSDC, Zama&apos;s confidential USDC. Its balance is encrypted: only you can open it.</p>
-        <dl className="c-lines">
-          <div><dt>Plain USDC (test) <Public /></dt><dd>{plainBal === null ? "…" : usd(plainBal)}</dd></div>
-          <div><dt>Confidential cUSDC <Private /></dt><dd><Secret label="your cUSDC balance" value={cBal} busy={a.busy === "cbal"} onReveal={() => a.run("cbal", async () => { setCBal(usd(await confidentialBalance(session))); })} /></dd></div>
-        </dl>
-        <button type="button" className="c-btn is-primary" disabled={!!a.busy} onClick={() => a.run("faucet", async () => {
-          const r = await getTestDollars(session, BigInt(1000) * UNIT, () => {});
-          refresh();
-          return { label: "1,000 test cUSDC added", hash: r.shield };
-        })}>{a.busy === "faucet" ? <><Loader2 size={14} className="c-spin" aria-hidden /> Minting and wrapping…</> : "Get 1,000 test cUSDC"}</button>
-      </article>
-
-      <article className="c-card">
-        <header><span className="c-step">2</span><h2>Treasury</h2></header>
-        <p className="c-quiet">Move cUSDC into your Weep treasury. Payouts come from here, and the contract checks it without seeing it.</p>
-        <dl className="c-lines">
-          <div><dt>Your treasury <Private /></dt><dd><Secret label="your treasury" value={treasuryClear} busy={a.busy === "treasury"} onReveal={() => treasury && a.run("treasury", async () => { setTreasuryClear(usd((await reveal(session, [treasury]))[treasury.toLowerCase()] as bigint)); })} /></dd></div>
-          <div><dt>Weep may move your cUSDC <Public /></dt><dd>{operator === null ? "…" : operator ? "Yes, for 30 days" : "Not yet"}</dd></div>
-        </dl>
-        {operator === false && (
-          <button type="button" className="c-btn" disabled={!!a.busy} onClick={() => a.run("operator", async () => { const h = await allowWeep(session); refresh(); return { label: "Weep can now move cUSDC you deposit", hash: h }; })}>
-            {a.busy === "operator" ? <><Loader2 size={14} className="c-spin" aria-hidden /> Allowing…</> : "Allow Weep (once)"}
+    <div className="c-balance">
+      <div className="c-balance-row">
+        <span className="c-balance-label">Private balance</span>
+        {value !== null ? (
+          <b className="c-balance-value">{usd(value)}</b>
+        ) : (
+          <button type="button" className="c-reveal" onClick={open} disabled={!!busy} aria-label="Show balance">
+            <span aria-hidden>••••</span> {busy === "open" ? <span className="m-spin" aria-hidden /> : <Eye size={15} aria-hidden />}
           </button>
         )}
-        <label className="c-field"><span>Amount</span><span className="c-money"><i>$</i><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Amount to deposit or withdraw" /></span></label>
-        <div className="c-row">
-          <button type="button" className="c-btn is-primary" disabled={!!a.busy || !dep || !operator} onClick={() => a.run("deposit", async () => { const h = await deposit(session, dep!); refresh(); return { label: `Deposited (encrypted). Reveal your treasury to check.`, hash: h }; })}>
-            {a.busy === "deposit" ? <><Loader2 size={14} className="c-spin" aria-hidden /> Encrypting…</> : "Deposit"}
+      </div>
+      {noGas ? (
+        <a className="m-text-btn m-link c-left" href={FAUCET} target="_blank" rel="noreferrer">Get tBNB for network fees <ArrowUpRight size={13} aria-hidden /></a>
+      ) : (
+        <div className="c-balance-actions">
+          <button type="button" className="m-text-btn c-left" onClick={add} disabled={!!busy}>
+            {busy?.startsWith("add") ? <>Adding test money {busy.slice(4)}…</> : "+ Add $1,000 test money"}
           </button>
-          <button type="button" className="c-btn" disabled={!!a.busy || !dep} onClick={() => a.run("withdraw", async () => { const h = await withdraw(session, dep!); refresh(); return { label: "Withdrawn. More than the treasury holds moves nothing.", hash: h }; })}>
-            {a.busy === "withdraw" ? <><Loader2 size={14} className="c-spin" aria-hidden /> Encrypting…</> : "Withdraw"}
-          </button>
+          {!empty && <button type="button" className="m-text-btn" onClick={() => setManage((m) => !m)}>{manage ? "Done" : "Limits"}</button>}
         </div>
-      </article>
-
-      <article className="c-card">
-        <header><span className="c-step">3</span><h2>Limits <span className="c-optional">optional</span></h2></header>
-        <p className="c-quiet">A most-per-payout budget and a reserve the treasury always keeps. Both stay encrypted. A payout that breaks either pays nobody.</p>
-        <dl className="c-lines">
-          <div><dt>Limits <Public /></dt><dd>{policy === null ? "…" : policy.active ? `On (version ${policy.version})` : "Off"}</dd></div>
-          {policy?.active && (
-            <div><dt>Budget · reserve <Private /></dt><dd><Secret label="your limits" value={policyClear} busy={a.busy === "policy"} onReveal={() => a.run("policy", async () => {
-              const r = await reveal(session, [policy.budget, policy.reserve]);
-              setPolicyClear(`${usd(r[policy.budget.toLowerCase()] as bigint)} · ${usd(r[policy.reserve.toLowerCase()] as bigint)}`);
-            })} /></dd></div>
-          )}
-        </dl>
-        <div className="c-row">
-          <label className="c-field"><span>Budget per payout</span><span className="c-money"><i>$</i><input inputMode="decimal" placeholder="500" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.]/g, ""))} /></span></label>
-          <label className="c-field"><span>Always keep</span><span className="c-money"><i>$</i><input inputMode="decimal" placeholder="50" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/[^0-9.]/g, ""))} /></span></label>
-        </div>
-        <div className="c-row">
-          <button type="button" className="c-btn" disabled={!!a.busy || !dollarsIn(budget)} onClick={() => a.run("setpolicy", async () => { const h = await setPolicy(session, dollarsIn(budget)!, dollarsIn(reserve) ?? BigInt(0)); refresh(); return { label: "Limits saved, encrypted", hash: h }; })}>
-            {a.busy === "setpolicy" ? <><Loader2 size={14} className="c-spin" aria-hidden /> Encrypting…</> : "Save limits"}
-          </button>
-          {policy?.active && <button type="button" className="c-btn is-quiet" disabled={!!a.busy} onClick={() => a.run("clear", async () => { const h = await clearPolicy(session); refresh(); return { label: "Limits removed", hash: h }; })}>Remove limits</button>}
-        </div>
-      </article>
-
-      <Result error={a.error} done={a.done} />
-      <NewPayout session={session} onPaid={refresh} />
-      <History session={session} nonce={nonce} />
+      )}
+      {manage && <Manage session={session} onChanged={onChanged} />}
+      {error && <p className="m-error" role="alert">{error}</p>}
     </div>
   );
 }
 
-function NewPayout({ session, onPaid }: { session: Session; onPaid: () => void }) {
+function Manage({ session, onChanged }: { session: Session; onChanged: () => void }) {
+  const [budget, setBudget] = useState("");
+  const [keep, setKeep] = useState("");
+  const [out, setOut] = useState("");
+  const [active, setActive] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { policyOf(session.address).then((p) => setActive(p.active)).catch(() => {}); }, [session.address, busy]);
+  const run = async (key: string, fn: () => Promise<unknown>) => {
+    setBusy(key); setError(null);
+    try { await fn(); onChanged(); } catch (e) { setError(plain(e)); } finally { setBusy(null); }
+  };
+  return (
+    <div className="c-manage">
+      <div className="c-fields">
+        <label><span>Max per payout</span><input inputMode="decimal" placeholder="$500" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+        <label><span>Always keep</span><input inputMode="decimal" placeholder="$50" value={keep} onChange={(e) => setKeep(e.target.value)} /></label>
+      </div>
+      <div className="c-balance-actions">
+        <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollarsIn(budget)} onClick={() => run("limits", () => setPolicy(session, dollarsIn(budget)!, dollarsIn(keep) ?? BigInt(0)))}>
+          {busy === "limits" ? "Saving…" : "Save limits"}
+        </button>
+        {active && <button type="button" className="m-text-btn" disabled={!!busy} onClick={() => run("clear", () => clearPolicy(session))}>{busy === "clear" ? "Removing…" : "Remove limits"}</button>}
+      </div>
+      <div className="c-fields">
+        <label><span>Withdraw</span><input inputMode="decimal" placeholder="$100" value={out} onChange={(e) => setOut(e.target.value)} /></label>
+      </div>
+      <button type="button" className="m-text-btn c-left" disabled={!!busy || !dollarsIn(out)} onClick={() => run("out", () => withdraw(session, dollarsIn(out)!))}>
+        {busy === "out" ? "Withdrawing…" : "Withdraw to wallet"}
+      </button>
+      {error && <p className="m-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+/* ── Send ────────────────────────────────────────────────────────────────────── */
+
+function Send({ session }: { session: Session }) {
+  const [stage, setStage] = useState<Stage>("say");
+  const [nonce, setNonce] = useState(0);
   const [text, setText] = useState("");
   const [auditor, setAuditor] = useState("");
+  const [showAuditor, setShowAuditor] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [paid, setPaid] = useState<{ id: bigint; hash: string } | null>(null);
+  const [paid, setPaid] = useState<{ id: bigint; hash: string; totalCents: number } | null>(null);
+
   const parsed = useMemo(() => (text.trim() ? parsePayout(text) : null), [text]);
   const p = useMemo(() => (parsed ? plan(parsed.total, parsed.rows) : null), [parsed]);
   const ref = useMemo(() => newRef(), [text]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = parsed?.rows ?? [];
-  const tooMany = rows.length > MAX_RECIPIENTS;
-  const tooBig = !!p && p.cents.some((c) => fromCents(c) > MAX_ROW);
-  const self = rows.some((r) => r.contact.toLowerCase() === session.address.toLowerCase());
-  const badAuditor = auditor.trim() !== "" && !isAddress(auditor);
-  const issue = parsed?.questions[0] ?? p?.issue ?? (tooMany ? `One private payout can pay up to ${MAX_RECIPIENTS} people.` : null) ?? (tooBig ? "Each person can get up to $1,000,000 in one payout." : null) ?? (self ? "You can't pay yourself." : null) ?? (badAuditor ? "The auditor needs a wallet address (0x…)." : null);
+  const issue =
+    parsed?.questions[0] ?? p?.issue ??
+    (rows.length > MAX_RECIPIENTS ? `Up to ${MAX_RECIPIENTS} people per payout.` : null) ??
+    (p && p.cents.some((c) => fromCents(c) > MAX_ROW) ? "Up to $1,000,000 per person." : null) ??
+    (rows.some((r) => r.contact.toLowerCase() === session.address.toLowerCase()) ? "You can't pay yourself." : null) ??
+    (auditor && !isAddress(auditor) ? "The auditor needs a wallet address." : null);
   const ready = !!p && !issue && rows.length > 0;
 
   const send = async () => {
     if (!p || !ready) return;
-    setError(null); setPaid(null);
+    setError(null);
     try {
-      const r = await payPrivately(session, rows.map((row, i) => ({ to: row.contact as Address, amount: fromCents(p.cents[i]) })), ref, auditor.trim() ? (auditor.trim() as Address) : null, setProgress);
-      setPaid({ id: r.id, hash: r.hash });
-      onPaid();
+      const r = await payPrivately(session, rows.map((row, i) => ({ to: row.contact as Address, amount: fromCents(p.cents[i]) })), ref, auditor ? (auditor as Address) : null, setProgress);
+      setPaid({ id: r.id, hash: r.hash, totalCents: p.totalCents });
+      setStage("done");
+      setNonce((n) => n + 1);
     } catch (e) { setError(plain(e)); } finally { setProgress(null); }
   };
 
-  return (
-    <article className="c-card is-wide">
-      <header><span className="c-step">4</span><h2>New private payout</h2></header>
-      <p className="c-quiet">Write it the way you&apos;d say it. This is read on your device by fixed rules: no server or model ever sees your amounts.</p>
-      <textarea className="c-input" rows={4} value={text} onChange={(e) => { setText(e.target.value); setPaid(null); }} spellCheck={false}
-        placeholder={"Split $300 between 0x3Eeb…3962, 0xEe04…4A94 and 0x0FC2…1c46\n— or one per line: Ama 0x… $120"} aria-label="Who to pay" />
-      {parsed && (
-        <ul className="c-rows">
+  if (stage === "done" && paid) {
+    return <Done session={session} paid={paid} onAgain={() => { setText(""); setAuditor(""); setPaid(null); setStage("say"); }} />;
+  }
+
+  if (stage === "check") {
+    return (
+      <>
+        <div className="c-back-row">
+          <button type="button" className="m-back" onClick={() => setStage("say")} aria-label="Back" disabled={!!progress}><ChevronLeft size={18} /></button>
+          <span className="c-back-title">Check it</span>
+        </div>
+        <ul className="c-people">
           {rows.map((r, i) => (
             <li key={r.contact}>
-              <span className="c-who"><b>{r.name || `Person ${i + 1}`}</b><a href={addressUrl(r.contact)} target="_blank" rel="noreferrer">{short(r.contact)}</a></span>
-              <span className="c-amt">{p && p.cents[i] > 0 ? usd(fromCents(p.cents[i])) : "—"}{p?.extraCents.includes(i) && <i title="Gets the leftover cent so it adds up exactly">+1¢</i>}</span>
-              <span className="c-onchain"><Lock size={11} aria-hidden /> on-chain: ciphertext</span>
+              <span className="i-avatar" aria-hidden>{initials(r.name || r.contact)}</span>
+              <span className="c-person"><b>{r.name || short(r.contact)}</b>{r.name && <small>{short(r.contact)}</small>}</span>
+              <b className="c-amt">{p && p.cents[i] > 0 ? usd(fromCents(p.cents[i])) : "—"}</b>
             </li>
           ))}
-          {p && p.totalCents > 0 && <li className="is-total"><span>Total</span><span className="c-amt">{usd(fromCents(p.totalCents))}</span><span className="c-onchain"><Lock size={11} aria-hidden /> encrypted</span></li>}
         </ul>
-      )}
-      {issue && <p className="c-ask" role="status">{issue}</p>}
-      <label className="c-field"><span>Auditor <span className="c-optional">optional · sees the total only</span></span><input className="c-text" value={auditor} onChange={(e) => setAuditor(e.target.value.trim())} placeholder="0x… (an accountant, a manager)" spellCheck={false} /></label>
-      <button type="button" className="c-btn is-primary is-big" disabled={!ready || !!progress} onClick={send}>
-        {progress ? <><Loader2 size={15} className="c-spin" aria-hidden /> {PROGRESS[progress]}…</> : <><Lock size={15} aria-hidden /> Pay {rows.length || ""} {rows.length === 1 ? "person" : "people"} privately</>}
-      </button>
-      {error && <p className="c-error" role="alert">{error}</p>}
-      {paid && <Receipt session={session} id={paid.id} hash={paid.hash} />}
-    </article>
+        {p && p.totalCents > 0 && <div className="c-total"><span>Total</span><b>{usd(fromCents(p.totalCents))}</b></div>}
+        {issue && <p className="c-issue" role="status">{issue}</p>}
+        {showAuditor ? (
+          <label className="c-fields c-one"><span>Auditor (sees the total only)</span><input value={auditor} onChange={(e) => setAuditor(e.target.value.trim())} placeholder="0x…" spellCheck={false} /></label>
+        ) : (
+          <button type="button" className="m-text-btn c-left" onClick={() => setShowAuditor(true)}>+ Add an auditor</button>
+        )}
+        <button type="button" className={`pay-send${progress ? " is-busy" : ""}`} onClick={send} disabled={!ready || !!progress} aria-busy={!!progress || undefined}>
+          {progress ? `${PROGRESS[progress]}…` : <><Lock size={15} aria-hidden className="c-inline" /> Pay {p?.totalCents ? usd(fromCents(p.totalCents)) : ""} privately</>}
+        </button>
+        {error && <p className="m-error" role="alert">{error}</p>}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Balance session={session} nonce={nonce} onChanged={() => setNonce((n) => n + 1)} />
+      <h1 className="m-ask">Who are you paying?</h1>
+      <div className="m-composer">
+        <label className="sr-only" htmlFor="c-text">Who you&apos;re paying, and how much</label>
+        <textarea id="c-text" className="m-input" rows={5} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)}
+          placeholder={"$90 to 0x3Eeb…, 0xEe04… and 0x0FC2…\nor one per line: Ama 0x… $40"}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim()) setStage("check"); }} />
+        <button type="button" className="m-send" onClick={() => setStage("check")} disabled={!text.trim()} aria-label="Next"><ArrowUp size={18} strokeWidth={2.5} aria-hidden /></button>
+      </div>
+      <p className="m-quiet">Only each person sees their own amount.</p>
+    </>
   );
 }
 
-function Receipt({ session, id, hash }: { session: Session; id: bigint; hash?: string }) {
+function Done({ session, paid, onAgain }: { session: Session; paid: { id: bigint; hash: string; totalCents: number }; onAgain: () => void }) {
   const [p, setP] = useState<Payout | null>(null);
-  const [rowHandles, setRowHandles] = useState<Hex[]>([]);
+  const [handles, setHandles] = useState<Hex[]>([]);
   const [clear, setClear] = useState<Record<string, bigint | boolean> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { readPayout(id).then(setP).catch(() => {}); paidAll(id).then(setRowHandles).catch(() => {}); }, [id]);
-  if (!p) return <p className="c-quiet">Loading payout #{id.toString()}…</p>;
+  const [publicView, setPublicView] = useState(false);
+  useEffect(() => { readPayout(paid.id).then(setP).catch(() => {}); paidAll(paid.id).then(setHandles).catch(() => {}); }, [paid.id]);
   const open = async () => {
+    if (!p) return;
     setBusy(true); setError(null);
-    try { setClear(await reveal(session, [p.ok, p.total, ...rowHandles])); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
+    try { setClear(await reveal(session, [p.ok, p.total, ...handles])); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
   };
-  const ok = clear ? (clear[p.ok.toLowerCase()] as boolean) : null;
+  const held = clear && p ? clear[p.ok.toLowerCase()] === false : false;
   return (
-    <div className="c-receipt">
-      <header>
-        <b>Payout #{id.toString()}</b>
-        {ok === null ? <span className="c-quiet">Only you can see how it went</span> : ok ? <span className="c-badge is-ok"><Check size={12} aria-hidden /> Paid in full</span> : <span className="c-badge is-held"><TriangleAlert size={12} aria-hidden /> Held: nobody was paid</span>}
-        {hash && <a href={txUrl(hash)} target="_blank" rel="noreferrer">transaction <ArrowUpRight size={12} aria-hidden /></a>}
-      </header>
-      {ok === false && <p className="c-quiet">The treasury, a budget or the reserve didn&apos;t allow it, so every person received an encrypted zero. To anyone else this payout looks exactly like a paid one.</p>}
-      <div className="c-split">
-        <div>
-          <h3><EyeOff size={13} aria-hidden /> What you see</h3>
-          <ul className="c-rows is-tight">
-            {p.recipients.map((r, i) => (
-              <li key={r}><span className="c-who"><a href={addressUrl(r)} target="_blank" rel="noreferrer">{short(r)}</a></span><span className="c-amt">{clear && rowHandles[i] ? usd(clear[rowHandles[i].toLowerCase()] as bigint) : "•••"}</span></li>
-            ))}
-            <li className="is-total"><span>Total paid</span><span className="c-amt">{clear ? usd(clear[p.total.toLowerCase()] as bigint) : "•••"}</span></li>
-          </ul>
-          {!clear && <button type="button" className="c-btn" onClick={open} disabled={busy}>{busy ? <><Loader2 size={14} className="c-spin" aria-hidden /> Opening with your signature…</> : <><Eye size={14} aria-hidden /> Reveal amounts</>}</button>}
-          {error && <p className="c-error" role="alert">{error}</p>}
-        </div>
-        <div>
-          <h3><Globe size={13} aria-hidden /> What everyone else sees</h3>
-          <ul className="c-rows is-tight is-public">
-            {p.recipients.map((r, i) => <li key={r}><span className="c-who">{short(r)}</span><code>{rowHandles[i] ? short(rowHandles[i]) : "…"}</code></li>)}
-            <li className="is-total"><span>Total</span><code>{short(p.total)}</code></li>
-          </ul>
-          <p className="c-quiet">Addresses and time are public. Amounts, the total and whether it paid are ciphertext.</p>
-        </div>
+    <div className="pay-done c-done">
+      <svg className="pay-check" viewBox="0 0 64 64" aria-hidden><circle cx="32" cy="32" r="29" /><path d="M20 33 l8 8 l16 -18" /></svg>
+      <h1 className="pay-done-amount">{held ? "Held" : "Paid privately"}</h1>
+      <p className="pay-done-sub">{held ? "It went over your balance or limits, so nobody was paid." : `${p?.recipients.length ?? ""} people paid in one transaction.`}</p>
+      {p && (
+        <ul className="c-people">
+          {p.recipients.map((r, i) => (
+            <li key={r}>
+              <span className="i-avatar" aria-hidden>{initials(r)}</span>
+              <span className="c-person"><a href={addressUrl(r)} target="_blank" rel="noreferrer">{short(r)}</a></span>
+              {publicView ? <code className="c-handle">{handles[i] ? `${handles[i].slice(0, 10)}…` : "…"}</code>
+                : <b className="c-amt">{clear && handles[i] ? usd(clear[handles[i].toLowerCase()] as bigint) : "••••"}</b>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!clear && !publicView && <button type="button" className="btn-connect pay-again" onClick={open} disabled={busy}>{busy ? "Opening…" : <><Eye size={15} aria-hidden className="c-inline" /> Show amounts</>}</button>}
+      <button type="button" className="m-text-btn" onClick={() => setPublicView((v) => !v)}>{publicView ? "Back to my view" : "What everyone else sees"}</button>
+      {error && <p className="m-error" role="alert">{error}</p>}
+      <div className="c-done-links">
+        <a href={txUrl(paid.hash)} target="_blank" rel="noreferrer" className="m-text-btn m-link">Receipt <ArrowUpRight size={13} aria-hidden /></a>
+        <button type="button" className="m-text-btn" onClick={onAgain}>New payment</button>
       </div>
     </div>
-  );
-}
-
-function History({ session, nonce }: { session: Session; nonce: number }) {
-  const [ids, setIds] = useState<bigint[] | null>(null);
-  const [open, setOpen] = useState<bigint | null>(null);
-  useEffect(() => { if (CONTRACT) sentBy(session.address).then((x) => setIds(x.reverse())).catch(() => setIds([])); }, [session.address, nonce]);
-  if (!ids?.length) return null;
-  return (
-    <article className="c-card is-wide">
-      <header><h2>Your payouts</h2></header>
-      <ul className="c-list">
-        {ids.slice(0, 12).map((id) => (
-          <li key={id.toString()}>
-            <button type="button" className="c-link" onClick={() => setOpen(open === id ? null : id)}>Payout #{id.toString()}</button>
-            {open === id && <Receipt session={session} id={id} />}
-          </li>
-        ))}
-      </ul>
-    </article>
   );
 }
 
 /* ── Received ────────────────────────────────────────────────────────────────── */
 
-function ReceivedTab({ session }: { session: Session | null }) {
+function Received({ session }: { session: Session }) {
   const [items, setItems] = useState<{ p: Payout; handle: Hex }[] | null>(null);
-  const [clear, setClear] = useState<Record<string, bigint>>({});
+  const [clear, setClear] = useState<Record<string, bigint> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!session || !CONTRACT) return;
-    receivedBy(session.address).then(async (ids) => {
-      const list = await Promise.all(ids.slice(-20).reverse().map(async (id) => ({ p: await readPayout(id), handle: await paidTo(id, session.address) })));
-      setItems(list);
-    }).catch(() => setItems([]));
-  }, [session]);
-  if (!session) return <Locked text="Connect the wallet you were paid at to open your amounts." />;
-  const openAll = async () => {
-    if (!items) return;
+    receivedBy(session.address)
+      .then((ids) => Promise.all(ids.slice(-20).reverse().map(async (id) => ({ p: await readPayout(id), handle: await paidTo(id, session.address) }))))
+      .then(setItems)
+      .catch(() => setItems([]));
+  }, [session.address]);
+  const open = async () => {
+    if (!items?.length) return;
     setBusy(true); setError(null);
     try { setClear((await reveal(session, items.map((x) => x.handle))) as Record<string, bigint>); } catch (e) { setError(plain(e)); } finally { setBusy(false); }
   };
   return (
-    <article className="c-card is-wide">
-      <header><h2>Paid to you</h2></header>
-      <p className="c-quiet">Only this wallet can open these amounts. The people you were paid alongside can&apos;t see yours, and you can&apos;t see theirs.</p>
-      {items === null ? <p className="c-quiet">Looking…</p> : items.length === 0 ? <p className="c-quiet">Nothing paid to {short(session.address)} yet.</p> : (
-        <>
-          <ul className="c-rows">
-            {items.map(({ p, handle }) => (
-              <li key={p.id.toString()}>
-                <span className="c-who"><b>Payout #{p.id.toString()}</b><span className="c-quiet">from {short(p.payer)} · {when(p.at)} · {p.recipients.length} people</span></span>
-                <span className="c-amt">{clear[handle.toLowerCase()] !== undefined ? usd(clear[handle.toLowerCase()]) : "•••"}</span>
-                <span className="c-onchain"><Lock size={11} aria-hidden /> yours only</span>
-              </li>
-            ))}
-          </ul>
-          {!Object.keys(clear).length && <button type="button" className="c-btn is-primary" onClick={openAll} disabled={busy}>{busy ? <><Loader2 size={14} className="c-spin" aria-hidden /> Opening with your signature…</> : <><Eye size={14} aria-hidden /> Reveal my amounts</>}</button>}
-          {Object.values(clear).some((v) => v === BigInt(0)) && <p className="c-quiet">$0.00 means that payout was held (it didn&apos;t pass the payer&apos;s checks), so nobody in it was paid.</p>}
-        </>
-      )}
-      {error && <p className="c-error" role="alert">{error}</p>}
-    </article>
+    <>
+      <h1 className="m-ask">Paid to you</h1>
+      {items === null ? <p className="m-quiet c-center"><span className="m-spin" aria-hidden /></p>
+        : items.length === 0 ? <p className="m-quiet">Nothing yet. Payments to {short(session.address)} show up here.</p>
+        : (
+          <>
+            <ul className="c-people">
+              {items.map(({ p, handle }) => (
+                <li key={p.id.toString()}>
+                  <span className="i-avatar" aria-hidden>{initials(p.payer)}</span>
+                  <span className="c-person"><b>From {short(p.payer)}</b><small>{new Date(p.at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</small></span>
+                  <b className="c-amt">{clear ? usd(clear[handle.toLowerCase()] ?? BigInt(0)) : "••••"}</b>
+                </li>
+              ))}
+            </ul>
+            {!clear && <button type="button" className="pay-send" onClick={open} disabled={busy}>{busy ? "Opening…" : "Show my amounts"}</button>}
+          </>
+        )}
+      {error && <p className="m-error" role="alert">{error}</p>}
+      <Audit session={session} />
+    </>
   );
 }
 
-/* ── Audit ───────────────────────────────────────────────────────────────────── */
-
-function PayoutPicker({ onPick }: { onPick: (id: bigint) => void }) {
-  const [v, setV] = useState("");
-  return (
-    <form className="c-row" onSubmit={(e) => { e.preventDefault(); if (/^\d+$/.test(v)) onPick(BigInt(v)); }}>
-      <label className="c-field"><span>Payout number</span><input className="c-text" inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} placeholder="0" /></label>
-      <button type="submit" className="c-btn" disabled={!v}>Open</button>
-    </form>
-  );
-}
-
-function AuditTab({ session }: { session: Session | null }) {
-  const [p, setP] = useState<Payout | null>(null);
+function Audit({ session }: { session: Session }) {
+  const [open, setOpen] = useState(false);
+  const [id, setId] = useState("");
   const [total, setTotal] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!session) return <Locked text="Connect the auditor wallet the payer named." />;
-  const pick = async (id: bigint) => { setError(null); setTotal(null); try { setP(await readPayout(id)); } catch { setError("There's no payout with that number."); setP(null); } };
-  const mine = p && p.auditor.toLowerCase() === session.address.toLowerCase();
-  return (
-    <article className="c-card is-wide">
-      <header><h2>Audit a payout</h2></header>
-      <p className="c-quiet">A payer can name one auditor per payout. The auditor can open the total, and nothing else: no individual amounts.</p>
-      <PayoutPicker onPick={pick} />
-      {p && (
-        <dl className="c-lines">
-          <div><dt>Payer <Public /></dt><dd>{short(p.payer)}</dd></div>
-          <div><dt>People paid <Public /></dt><dd>{p.recipients.length}</dd></div>
-          <div><dt>Auditor <Public /></dt><dd>{p.auditor === "0x0000000000000000000000000000000000000000" ? "none named" : short(p.auditor)}</dd></div>
-          <div><dt>Total <Private /></dt><dd><Secret label="the total" value={total} busy={busy} onReveal={() => { setBusy(true); setError(null); reveal(session, [p.total]).then((r) => setTotal(usd(r[p.total.toLowerCase()] as bigint))).catch((e) => setError(mine ? plain(e) : "This wallet isn't the auditor for this payout, so the network refused to open it.")).finally(() => setBusy(false)); }} /></dd></div>
-          <div><dt>Each person&apos;s amount <Private /></dt><dd className="c-quiet">not shared with auditors</dd></div>
-        </dl>
-      )}
-      {error && <p className="c-error" role="alert">{error}</p>}
-    </article>
-  );
-}
-
-/* ── Public view ─────────────────────────────────────────────────────────────── */
-
-function PublicTab({ session }: { session: Session | null }) {
-  const [p, setP] = useState<Payout | null>(null);
-  const [rows, setRows] = useState<Hex[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [tryResult, setTry] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const pick = async (id: bigint) => {
-    setError(null); setTry(null);
-    try { setP(await readPayout(id)); setRows(await paidAll(id)); } catch { setError("There's no payout with that number."); setP(null); }
-  };
-  const attempt = async () => {
-    if (!session || !p || !rows[0]) return;
-    setBusy(true); setTry(null);
+  if (!open) return <button type="button" className="m-text-btn" onClick={() => setOpen(true)}>Audit a payout</button>;
+  const check = async () => {
+    setBusy(true); setError(null); setTotal(null);
     try {
-      const r = await reveal(session, [rows[0]]);
-      setTry(`This wallet is allowed to open it: ${usd(r[rows[0].toLowerCase()] as bigint)}. (You are the payer or this recipient.)`);
-    } catch { setTry("Refused. The network won't open an amount for a wallet the contract didn't allow."); } finally { setBusy(false); }
+      const p = await readPayout(BigInt(id));
+      setTotal(usd((await reveal(session, [p.total]))[p.total.toLowerCase()] as bigint));
+    } catch (e) { setError(/no payout|UnknownPayout/i.test(String(e)) ? "No payout with that number." : plain(e)); } finally { setBusy(false); }
   };
   return (
-    <article className="c-card is-wide">
-      <header><h2>What the chain shows</h2></header>
-      <p className="c-quiet">Everything here is read straight from BNB Smart Chain, the way any observer would. No wallet needed.</p>
-      <PayoutPicker onPick={pick} />
-      {p && (
-        <>
-          <dl className="c-lines">
-            <div><dt>Payer <Public /></dt><dd><a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a></dd></div>
-            <div><dt>When <Public /></dt><dd>{when(p.at)}</dd></div>
-            <div><dt>Limits in force <Public /></dt><dd>{p.policyVersion ? `version ${p.policyVersion}` : "none"}</dd></div>
-            <div><dt>Total <Private /></dt><dd><code>{p.total}</code></dd></div>
-            <div><dt>Passed the checks? <Private /></dt><dd><code>{p.ok}</code></dd></div>
-          </dl>
-          <ul className="c-rows is-public">
-            {p.recipients.map((r, i) => <li key={r}><span className="c-who"><a href={addressUrl(r)} target="_blank" rel="noreferrer">{short(r)}</a></span><code>{rows[i] ?? "…"}</code></li>)}
-          </ul>
-          <div className="c-try">
-            <p><b>Try to read an amount.</b> Each value above is a handle to an encrypted number. Ask the network to open the first one with your wallet.</p>
-            <button type="button" className="c-btn" onClick={attempt} disabled={!session || busy || isZeroHandle(rows[0] ?? "0x")}>
-              {busy ? <><Loader2 size={14} className="c-spin" aria-hidden /> Asking…</> : session ? "Try to open it" : "Connect a wallet to try"}
-            </button>
-            {tryResult && <p className={tryResult.startsWith("Refused") ? "c-ok" : "c-quiet"} role="status">{tryResult}</p>}
-          </div>
-        </>
-      )}
-      {error && <p className="c-error" role="alert">{error}</p>}
-      <p className="c-quiet c-foot">Contract <a href={addressUrl(CONTRACT ?? "")} target="_blank" rel="noreferrer">{CONTRACT ? short(CONTRACT) : "not set"}</a> · token <a href={addressUrl(CUSDC)} target="_blank" rel="noreferrer">cUSDC {short(CUSDC)}</a></p>
-    </article>
+    <div className="c-manage">
+      <div className="c-fields">
+        <label><span>Payout number</span><input inputMode="numeric" value={id} onChange={(e) => setId(e.target.value.replace(/\D/g, ""))} placeholder="0" /></label>
+      </div>
+      {total ? <p className="c-audit">Total paid <b>{total}</b></p>
+        : <button type="button" className="m-text-btn c-left" onClick={check} disabled={!id || busy}>{busy ? "Opening…" : "Show total"}</button>}
+      {error && <p className="m-error" role="alert">{error}</p>}
+    </div>
   );
-}
-
-function Locked({ text }: { text: string }) {
-  return <article className="c-card is-wide is-locked"><Lock size={18} aria-hidden /><p>{text}</p></article>;
 }

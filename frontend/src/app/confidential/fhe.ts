@@ -168,6 +168,19 @@ export async function getTestDollars(s: Session, amount: bigint, onStep: (step: 
   return { mint: hash as Hex, shield: r.txHash as Hex };
 }
 
+/**
+ * Everything a first-time payer needs, in one press: test dollars, wrapped into cUSDC, Weep allowed to move them,
+ * and deposited (encrypted) into their private balance. Steps already done are skipped.
+ */
+export async function addTestMoney(s: Session, amount: bigint, onStep: (n: number, of: number) => void) {
+  onStep(1, 4);
+  await getTestDollars(s, amount, (st) => onStep(st === "mint" ? 1 : 2, 4));
+  onStep(3, 4);
+  if (!(await isOperator(s))) await allowWeep(s);
+  onStep(4, 4);
+  return deposit(s, amount);
+}
+
 export async function confidentialBalance(s: Session) {
   return s.sdk.createToken(CUSDC).balanceOf(s.address);
 }

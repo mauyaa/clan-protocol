@@ -18,9 +18,8 @@ A group payout on a public chain publishes what each person earns, permanently, 
 
 1. **Watch it work with no setup.** [evidence/bsc-testnet-e2e.md](evidence/bsc-testnet-e2e.md) is a real run on BNB Smart Chain testnet. Every step links to its transaction, covering a valid payout, an over-budget payout that pays nobody, a refused replay, and three refused decryptions.
 2. **Try it.** Open [weep-protocol.vercel.app/confidential](https://weep-protocol.vercel.app/confidential) with MetaMask (or any browser wallet) and some [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet).
-   - **Pay:** *Get 1,000 test cUSDC* → *Allow Weep* → *Deposit* → optionally set limits → write a payout ("Split $90 between 0x…, 0x… and 0x…") → *Pay privately* → *Reveal amounts*.
-   - **Received:** switch to a recipient wallet and open your own amount. Theirs stays sealed.
-   - **Public view:** enter the payout number to see exactly what the chain shows, then press *Try to open it* from a wallet that wasn't paid. The network refuses.
+   - **Send:** *+ Add $1,000 test money* (one press: test dollars, wrapped into cUSDC, deposited encrypted) → write who you're paying ("$90 to 0x…, 0x… and 0x…") → *Pay privately* → *Show amounts*. *What everyone else sees* shows the same payout as the chain shows it: ciphertext.
+   - **Received:** switch to a recipient wallet and press *Show my amounts*. Only your own opens.
 3. **Run the tests** (no wallet, about a minute):
    ```bash
    cd confidential && npm ci && npm test

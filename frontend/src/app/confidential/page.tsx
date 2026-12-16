@@ -19,6 +19,7 @@ export default function Page() {
       <div className="void" aria-hidden>
         <div className="void-glow void-glow-a" />
         <div className="void-glow void-glow-b" />
+        <div className="void-glow void-glow-c" />
         <div className="void-grain" />
       </div>
       <header className="site-header">
@@ -26,8 +27,8 @@ export default function Page() {
           <BrandLink priority />
         </div>
       </header>
-      <main className="site-main">
-        <div className="page">
+      <main className="site-main hero">
+        <div className="page m-page i-page">
           <ConfidentialLoader />
         </div>
       </main>
