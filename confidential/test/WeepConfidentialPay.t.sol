@@ -301,6 +301,7 @@ contract WeepConfidentialPayTest is TestFhevm {
 
         address[] memory many = new address[](11);
         for (uint256 i; i < 11; ++i) {
+            // forge-lint: disable-next-line(unsafe-typecast) small test constants
             many[i] = address(uint160(0x1000 + i));
         }
         vm.prank(payer);
@@ -314,6 +315,7 @@ contract WeepConfidentialPayTest is TestFhevm {
         (externalEuint64[] memory hs, bytes memory proof) = _amounts(_list(1, 1, 1), payer);
         address[] memory to = _three();
         vm.prank(payer);
+        // forge-lint: disable-next-line(unsafe-typecast) small test constants
         vm.expectRevert(abi.encodeWithSelector(WeepConfidentialPay.RefAlreadyUsed.selector, bytes32("once")));
         pay.pay(to, hs, proof, "once", address(0));
         assertEq(_bal(joe), 1 * USDC, "paid exactly once");
@@ -341,6 +343,7 @@ contract WeepConfidentialPayTest is TestFhevm {
         address[] memory to = new address[](10);
         uint64[] memory v = new uint64[](10);
         for (uint256 i; i < 10; ++i) {
+            // forge-lint: disable-next-line(unsafe-typecast) small test constants
             to[i] = address(uint160(0x2000 + i));
             v[i] = uint64((i + 1) * USDC);
         }

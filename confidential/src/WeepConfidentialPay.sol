@@ -18,8 +18,8 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
  *
  * Shares are worked out in the payer's browser (exact to the cent: Weep's allocation never loses a unit to
  * rounding) and encrypted there before they leave the device. Splitting by encrypted percentages on-chain was
- * measured and rejected: one encrypted-by-encrypted multiply-divide costs about 3.8M of the coprocessor's 20M
- * per-transaction budget, which would cap a split at four people.
+ * measured and rejected: each encrypted-by-encrypted multiply-divide sits on one long dependent chain, and two people
+ * already exceed the coprocessor's 5M per-transaction depth limit, against ten people for exact amounts.
  *
  * Who can decrypt:
  *   - each recipient: only their own amount for that payout;

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 /**
@@ -46,6 +47,9 @@ function Placeholder({ onWant }: { onWant?: (open: boolean) => void }) {
 
 export default function AccountDock() {
   const [load, setLoad] = useState(false);
+  // Private payouts run on BNB Smart Chain with their own wallet panel; the header's account (and its
+  // "switch network" notice for this deployment's chain) would only pull the wallet the other way.
+  const own = usePathname()?.startsWith("/confidential");
 
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
@@ -57,6 +61,7 @@ export default function AccountDock() {
     return () => { if (id !== undefined) cancel(id); window.removeEventListener("weep:connect", wake); };
   }, []);
 
+  if (own) return null;
   return (
     <div className="account-dock">
       <div className="page site-header-row account-dock-row">
