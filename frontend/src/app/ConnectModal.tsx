@@ -23,8 +23,8 @@ type Props = {
 };
 
 /**
- * clan's sign-in: email, a passkey, or a wallet. One title row (manual §8.4), one column,
- * one primary action. Desktop: a compact centred dialog. Phones: a bottom sheet.
+ * clan's sign-in: a wallet first, then email or a passkey. One title row (manual §8.4), one column,
+ * one primary action. Laptops: a panel dropping from Connect at the top right. Phones: a bottom sheet.
  */
 export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   const reduce = useReducedMotion();
@@ -203,7 +203,8 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
 
   const panelMotion = compact
     ? { initial: reduce ? { opacity: 0 } : { y: "100%" }, animate: { y: 0, opacity: 1, transition: enter }, exit: { y: reduce ? 0 : "100%", opacity: reduce ? 0 : 1, transition: exit } }
-    : { initial: reduce ? { opacity: 0 } : { opacity: 0, scale: 0.98, y: 8 }, animate: { opacity: 1, scale: 1, y: 0, transition: enter }, exit: { opacity: 0, scale: reduce ? 1 : 0.98, transition: exit } };
+    // Laptops: it drops from the Connect button (top right), so it grows down and in from that corner
+    : { initial: reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -6 }, animate: { opacity: 1, scale: 1, y: 0, transition: enter }, exit: { opacity: 0, scale: reduce ? 1 : 0.97, y: reduce ? 0 : -4, transition: exit } };
 
   // Rendered at the top of the document, so no section's stacking can ever cover the dialog.
   if (!mounted) return null;

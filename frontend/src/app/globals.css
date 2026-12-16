@@ -304,7 +304,7 @@
 .cm-overlay {
   position: fixed; inset: 0; z-index: 100;
   display: grid; place-items: center; padding: var(--space-4);
-  background: rgba(3, 2, 7, .72);
+  background: rgba(9, 9, 11, .72);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 /* DECISION RECORD — Sign-in dialog width. Manual §8.4 sets 480px (modal-sm) as the small-dialog size.
@@ -422,6 +422,19 @@
 .cm-wallet-wait { display: flex; align-items: center; gap: var(--space-3); }
 .cm-wallet-hero { width: 40px; height: 40px; flex-shrink: 0; border-radius: var(--radius-2); }
 .cm-spin { animation: btn-spin 700ms linear infinite; }
+/* Laptops and tablets: sign-in drops down from Connect at the top right and finishes there. The page stays in view,
+   undimmed; pressing anywhere outside closes it. Phones keep the bottom sheet. */
+@media (min-width: 600px) {
+  .cm-overlay {
+    place-items: start end; padding: calc(var(--header) + 4px) max(var(--page-margin), env(safe-area-inset-right, 0px)) 0 0;
+    background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .cm-panel {
+    width: 360px; max-height: calc(100dvh - var(--header) - 24px); transform-origin: top right;
+    padding: var(--space-3) var(--space-5) var(--space-5); border-radius: var(--radius-4);
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .5);
+  }
+}
 @media (prefers-reduced-motion: reduce) { .cm-spin { animation-duration: 1.6s; } }
 
 /* ── Wrong network (manual §7.3: never colour alone, so icon + words + action) ─── */
