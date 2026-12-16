@@ -485,11 +485,6 @@
 .mark-stack { display: inline-flex; align-items: center; }
 .mark-stack .mark + .mark { margin-left: -8px; box-shadow: 0 0 0 2px var(--pay-void, #111113); }
 .cm-way-icon { width: 32px; height: 20px; place-items: center start; }
-/* Connected: the same mark instead of a dot; a small amber corner when on the wrong network */
-.acct-mark { position: relative; display: inline-grid; flex: none; }
-.acct-mark[data-wrong]::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--status-warning); box-shadow: 0 0 0 2px #111113; }
-.btn-account { padding-left: 8px; }
-.panel-avatar { width: 40px; height: 40px; background: transparent; border: 0; }
 @media (prefers-reduced-motion: reduce) { .cm-spin { animation-duration: 1.6s; } }
 
 /* ── Wrong network (manual §7.3: never colour alone, so icon + words + action) ─── */
@@ -1032,6 +1027,10 @@ html[data-settle="true"] .powered-by-logo { filter: none; }
 .panel-item:hover, .panel-item:focus-visible { background: var(--raised); color: #fff; }
 .panel-item:hover svg, .panel-item:focus-visible svg { color: #fafafa; }
 .panel-item.is-danger:hover svg, .panel-item.is-danger:focus-visible svg { color: var(--status-danger); }
+/* The header's Connect: pure white, so lime stays for the page's own main action */
+.account-dock .btn-connect { background: #ffffff; border-color: #ffffff; color: #0a0a0a; box-shadow: none; }
+.account-dock .btn-connect:hover:not(:disabled) { background: #ffffff; box-shadow: 0 0 22px rgba(255, 255, 255, .18); }
+.account-dock .btn-connect:focus-visible { outline-color: #ffffff; }
 @media (prefers-reduced-motion: reduce) { .acct-dot { animation: none; } .btn-connect, .btn-account { transition: none; } }
 
 /* "Get started" stays white, with the faintest lavender in it, and a soft purple glow. */
