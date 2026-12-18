@@ -1,6 +1,6 @@
 # Changelog
 
-User-visible changes to Weep, newest first. Everything below was built during Monad Metropolis (1 September – 13 October 2026).
+User-visible changes, newest first. clan was called Weep until December 2026; the entries below are from Monad Metropolis (1 September – 13 October 2026). Private payouts for the BNB Privacy Hackathon are documented in [confidential/](confidential).
 
 ## 2026-10-10: passkey sign-in
 

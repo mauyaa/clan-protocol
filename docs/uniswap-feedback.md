@@ -1,6 +1,6 @@
 # Uniswap Trading API: developer feedback
 
-From integrating the Trading API into Weep's payout flow on Ethereum Sepolia: an `EXACT_OUTPUT` swap that funds a group payout for exactly the shortfall, then a separate WeepPay transaction. Integration: [`frontend/src/app/api/fund/route.ts`](frontend/src/app/api/fund/route.ts), [`frontend/src/app/uniswap.ts`](frontend/src/app/uniswap.ts), [`docs/uniswap-integration.md`](docs/uniswap-integration.md).
+From integrating the Trading API into Weep's payout flow on Ethereum Sepolia: an `EXACT_OUTPUT` swap that funds a group payout for exactly the shortfall, then a separate WeepPay transaction. Integration: [`frontend/src/app/api/fund/route.ts`](../frontend/src/app/api/fund/route.ts), [`frontend/src/app/uniswap.ts`](../frontend/src/app/uniswap.ts), [`docs/uniswap-integration.md`](uniswap-integration.md).
 
 ## What worked
 

@@ -220,7 +220,6 @@ cre/                  Chainlink CRE project: weep-policy workflow (TypeScript), 
 frontend/             Next.js app (App Router)
   src/app/            pages, components, chain and amount logic
   src/app/api/        send/{parse,wallets} · setup/{parse,wallets} · gas
-docs/                 architecture.md · api.md
+confidential/         private payouts: Zama contract, tests, live run
+docs/                 architecture, API, integrations, evidence
 ```
-
-Earlier experiments are listed in the README's [Good to know](../README.md#good-to-know).
