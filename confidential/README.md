@@ -17,10 +17,11 @@ A group payout on a public chain publishes what each person earns, permanently, 
 ## Judge path: 5 minutes
 
 1. **Watch it work with no setup.** [evidence/bsc-testnet-e2e.md](evidence/bsc-testnet-e2e.md) is a real run on BNB Smart Chain testnet. Every step links to its transaction, covering a valid payout, an over-budget payout that pays nobody, a refused replay, and three refused decryptions.
-2. **Try it.** Open [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) with MetaMask (or any browser wallet) and some [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet).
+2. **See it with no wallet.** [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) shows the live run's two payouts, read from the chain: one paid everyone, one went over budget and paid nobody. Nothing on-chain says which; *Which one paid?* gives the published answer.
+3. **Try it.** Open the same page with MetaMask (or any browser wallet) and some [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet).
    - **Send:** *+ Add money* (type an amount, swipe; one gesture mints test dollars, wraps them into cUSDC and deposits them encrypted) → tap *+* to add each person, or paste a list → type how much → *Check it* → swipe to pay → *Show amounts*. *What everyone else sees* shows the same payment as the chain shows it: ciphertext.
    - **Received:** switch to a recipient wallet and press *Show my amounts*. Only your own opens.
-3. **Run the tests** (no wallet, about a minute):
+4. **Run the tests** (no wallet, about a minute):
    ```bash
    cd confidential && npm ci && npm test
    ```

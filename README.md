@@ -34,8 +34,9 @@ Addresses, head count and timing stay public by design: clan is confidential, no
 ## Check it in five minutes
 
 1. **Read the live run.** [bsc-testnet-e2e.md](confidential/evidence/bsc-testnet-e2e.md): a valid payout, an over-budget payout that pays nobody, a refused replay, and refused decryptions for a co-recipient, the auditor and an outsider. Every step is a transaction on BNB Smart Chain testnet. 7 of 7 checks passed.
-2. **Try it.** Open [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) with any browser wallet and a little [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet). Add money, write who you're paying, check it, swipe to pay, then open a recipient's own amount from their wallet.
-3. **Run the 18 tests** (no wallet needed).
+2. **See it with no wallet.** [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) reads the live run's two payouts straight from the chain: one paid everyone, one paid nobody, and nothing on-chain tells you which. Then press *Which one paid?*
+3. **Try it.** Open the same page with any browser wallet and a little [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet). Add money, write who you're paying, check it, swipe to pay, then open a recipient's own amount from their wallet.
+4. **Run the 18 tests** (no wallet needed).
    ```bash
    cd confidential && npm ci && npm test
    ```
