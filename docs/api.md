@@ -1,6 +1,6 @@
 # API reference
 
-The five server routes the clan app calls. They run on the website's own server: the base URL is `https://weep-protocol.vercel.app` live, or `http://localhost:3000` locally. Every request and response body is JSON. The routes keep zero data.
+The six server routes the clan app calls. They run on the website's own server: the base URL is `https://clanprotocol.vercel.app` live, or `http://localhost:3000` locally. Every request and response body is JSON. clan's server stores nothing: the wallet routes ask Privy to find or create accounts, and Privy keeps those.
 
 | Route | Does | Needs |
 |---|---|---|
@@ -9,6 +9,7 @@ The five server routes the clan app calls. They run on the website's own server:
 | [`POST /api/setup/parse`](#post-apisetupparse) | Reads a team description into people and a split | `GEMINI_API_KEY` |
 | [`POST /api/setup/wallets`](#post-apisetupwallets) | Creates wallets for a team's emails | `PRIVY_APP_SECRET`, the business's signature for its own pool |
 | [`POST /api/gas`](#post-apigas) | Covers the first network fee of a new email or passkey account | `PRIVY_APP_SECRET`, `GAS_SPONSOR_KEY`, the person's Privy session |
+| [`POST /api/fund`](#post-apifund) | Gets a Uniswap approval, quote or swap to top up a payment | `UNISWAP_API_KEY`, a request from clan's own pages |
 
 Payments go straight from the person's own wallet to the contracts, as described in [architecture.md](architecture.md).
 
@@ -39,7 +40,7 @@ Turns a plain-words payment into rows for the Send review screen. The AI classif
 **Example** (run against the live site on 8 Oct 2026):
 
 ```bash
-curl -s https://weep-protocol.vercel.app/api/send/parse \
+curl -s https://clanprotocol.vercel.app/api/send/parse \
   -H 'content-type: application/json' \
   -d '{"text":"$60 to Sam (sam@test.dev), Ama (ama@test.dev) and Kai (kai@test.dev), Sam gets half"}'
 ```
@@ -106,7 +107,7 @@ const issuedAt = new Date().toISOString();
 const PAY = "0x…"; // the live WeepPay address (NEXT_PUBLIC_WEEP_PAY)
 const message = `clan: reach these people by email\nPayments: ${PAY}\nEmails: ${[...emails].sort().join(", ")}\nIssued: ${issuedAt}`;
 
-const res = await fetch("https://weep-protocol.vercel.app/api/send/wallets", {
+const res = await fetch("https://clanprotocol.vercel.app/api/send/wallets", {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ emails, issuedAt, signer: account.address, signature: await account.signMessage({ message }) }),
@@ -128,7 +129,7 @@ console.log(await res.json());
 |---|---|---|
 | 400 | `bad-emails` | The list needs 1 to 100 valid emails |
 | 401 | `unsigned` | `signer`, `signature` or `issuedAt` missing |
-| 401 | `expired` | `issuedAt` is older than 10 minutes, or in the future |
+| 401 | `expired` | `issuedAt` is older than 10 minutes, or more than 1 minute in the future |
 | 401 | `bad-signature` | The signature must match `signer` and the message |
 | 503 | `not-configured` | The server needs `PRIVY_APP_SECRET` |
 
@@ -150,12 +151,12 @@ Reads a business owner's description of their team into people and a tip split, 
 |---|---|---|
 | `employees[]` | array | `{ name, email, group }`. `group` is `floor`, `kitchen` or `bar`; `email` is lowercase or `""` |
 | `pool` | object | `{ foh, boh, bar }`: whole percentages for floor, kitchen and bar. The default is 60/30/10, with a note |
-| `notes[]` | string[] | Up to 5 plain notes, such as an email to add or a split to bring to 100 |
+| `notes[]` | string[] | Up to 5 plain notes, such as an email to add, plus one more when the split doesn't add up to 100 |
 
 **Example** (live, 8 Oct 2026):
 
 ```bash
-curl -s https://weep-protocol.vercel.app/api/setup/parse \
+curl -s https://clanprotocol.vercel.app/api/setup/parse \
   -H 'content-type: application/json' \
   -d '{"text":"Sam (sam@test.dev) is a server, Kai (kai@test.dev) cooks. Split 70% floor, 30% kitchen."}'
 ```
@@ -216,7 +217,7 @@ Issued: <issuedAt>
 
 ## POST /api/gas
 
-Covers the network fee for someone who signed in with email, so their first payment takes just an email. The route sends 0.1 test MON from clan's sponsor wallet to the person's own Privy email wallet. The app calls it before a payment, a team setup or a payout, only when that wallet holds less than 0.05 MON.
+Covers the network fee for someone who signed in with email, so their first payment takes just an email. The route sends 0.1 of the network's test gas token (ETH on Ethereum Sepolia, MON on Monad testnet) from clan's sponsor wallet to the person's own Privy email wallet. The app calls it before a payment, a team setup or a payout, only when that wallet holds less than 0.05.
 
 **Request**
 
@@ -225,18 +226,18 @@ Covers the network fee for someone who signed in with email, so their first paym
 | Header `Authorization` | `Bearer <Privy access token>` of the signed-in person |
 | Body `address` | Their wallet address |
 
-The route gives MON only when every check passes:
+The route sends it only when every check passes:
 
 - the token is a valid Privy session;
 - `address` is that person's own Privy email wallet;
-- the wallet holds less than 0.05 MON and has sent fewer than 20 transactions;
-- the sponsor wallet would keep at least 1 MON afterwards.
+- the wallet holds less than 0.05 and has sent fewer than 20 transactions;
+- the sponsor wallet would keep at least 1 afterwards.
 
 **Responses**
 
 | Status | Body | When |
 |---|---|---|
-| 200 | `{ "covered": true, "hash": "0x…" }` | 0.1 MON sent; `hash` is the transaction |
+| 200 | `{ "covered": true, "hash": "0x…" }` | 0.1 sent; `hash` is the transaction |
 | 200 | `{ "covered": false, "reason": "enough" }` | The wallet already has enough |
 | 400 | `{ "error": "bad-address" }` | `address` missing or invalid |
 | 401 | `{ "error": "signed-out" }` | A valid Privy session is required |
@@ -245,4 +246,33 @@ The route gives MON only when every check passes:
 | 503 | `{ "error": "not-configured" }` or `{ "error": "empty" }` | Cover is switched off, or the sponsor wallet is running low |
 | 502 | `{ "error": "failed" }` | The transfer is ready to retry |
 
-For other wallets, the app points the person to [Monad's faucet](https://faucet.monad.xyz) instead.
+For other wallets, the app points the person to the network's faucet instead.
+
+---
+
+## POST /api/fund
+
+Proxies the [Uniswap Trading API](https://api-docs.uniswap.org) so `UNISWAP_API_KEY` never reaches the browser. It lets a payer who is short of the payout token swap exactly the shortfall before paying. Nothing here signs or sends: the payer's own wallet does both. The chain and the output token are fixed to this deployment's; the input token must be on clan's funding list.
+
+The key is clan's, so the route only answers requests from clan's own pages (the `Origin` host must match the server's host), and each IP gets 30 requests a minute per server instance. Bodies over 32,000 characters are refused.
+
+**Request**: one of three steps, chosen by `step`.
+
+| `step` | Fields | Returns |
+|---|---|---|
+| `approval` | `walletAddress`, `token` (on the funding list), `amount` (integer string, smallest unit) | Uniswap's `/check_approval`: a Permit2 approval transaction if one is needed |
+| `quote` | `swapper`, `tokenIn` (on the funding list), `amount` (exact output in the payout token's smallest unit, at most 1,000,000 tokens) | Uniswap's `/quote`, `EXACT_OUTPUT` to `swapper` |
+| `swap` | `quote` (from the quote step), optional `signature` and `permitData` | Uniswap's `/swap`: the transaction for the payer's wallet to send |
+
+**Errors**
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `not-allowed` | Invalid JSON, a token not on the list, a bad address or amount, an amount over the cap, or a quote for another chain or token |
+| 400 | `bad-step` | `step` isn't `approval`, `quote` or `swap` |
+| 403 | `forbidden` | The request isn't from clan's own pages |
+| 413 | `not-allowed` | The body is over 32,000 characters |
+| 422 | Uniswap's `errorCode` | Uniswap refused the request, for example no route for that amount |
+| 429 | `rate-limited` | Over 30 requests a minute from one IP |
+| 502 | Uniswap's `errorCode`, or `failed` | Uniswap had an error; retry |
+| 503 | `not-configured` | No `UNISWAP_API_KEY`, or this network has no Uniswap support |

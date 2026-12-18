@@ -2,7 +2,10 @@
 
 How clan is built: the parts, how money and data move through them, who controls what, and what happens when something fails. It describes the deployed system on Monad testnet as of 8 October 2026.
 
-For what each route accepts and returns, see [api.md](api.md). For the plain-language version, see [How money moves](https://weep-protocol.vercel.app/how-money-moves).
+> **Which network.** One deployment settles on one network, set by `NEXT_PUBLIC_NETWORK`. The diagrams below show the **Monad testnet** build. The **Ethereum Sepolia** build works the same way with three differences: payments are in Circle's test USDC (6 decimals, no mint step), a payer short of USDC can top up through Uniswap (`/api/fund`), and fees are paid in Sepolia ETH, so the first-fee cover sends 0.1 ETH instead of MON. ENS names resolve only on Sepolia. The live addresses for each build are on the docs site under *Contracts and addresses*.
+
+
+For what each route accepts and returns, see [api.md](api.md). For the plain-language version, see [the docs](https://clanprotocol.vercel.app/docs).
 
 ## System at a glance
 
@@ -179,7 +182,7 @@ Protections on the server routes:
 | Email lookup slow | A message inviting them to try again | Stays with them |
 | MON needed for fees | Email wallets: clan covers it ("Covering the network fee"). Other wallets: the faucet opens, with a note | Stays with them until the fee is ready |
 | A table code from elsewhere | A message that this code is for a different pool | Stays with them |
-| A different network | "Switch to Monad at the top, then send." | Stays with them |
+| A different network | "Switch to <network> at the top, then send." | Stays with them |
 | Wallet prompt cancelled | A note that the payment was cancelled | Stays with them |
 | A recipient or total that needs fixing | The contract keeps the whole payment with the sender, and the app explains | Stays with them, all at once |
 | A slow confirmation | A pending state that checks again for the same payment | Exactly one payment |

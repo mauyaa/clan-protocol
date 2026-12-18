@@ -6,9 +6,9 @@
   <p>
     <a href="https://clanprotocol.vercel.app">Try it live</a> ·
     <a href="#verify-it-in-two-minutes">Verify it in two minutes</a> ·
-    <a href="https://clanprotocol.vercel.app/how-money-moves">How money moves</a> ·
+    <a href="https://clanprotocol.vercel.app/docs">Docs</a> ·
     <a href="#settlement-on-ethereum-sepolia-ens--uniswap">ENS + Uniswap settlement</a> ·
-    <a href="https://x.com/WeepProtocol">@WeepProtocol on X</a>
+    <a href="https://x.com/clan_protocol">@clan_protocol on X</a>
   </p>
   <p><sub>Testnet preview · Monad testnet (chain ID 10143) · Test dollars · Independent audit next</sub></p>
 </div>
@@ -89,7 +89,7 @@ On testnet the fee is paid in test dollars.
 7. **Run the tests.**
    - `cd contracts && npm install && npm test` gives 39 passing tests.
    - `npx hardhat coverage` reports 100% of contract lines and 92.98% of contract branches.
-   - `cd frontend && npm test` gives 7 tests, including 5,000 random payment plans.
+   - `cd frontend && npm test` gives 28 tests, including 5,000 random payment plans.
 
    See [Evidence](#evidence) for what each covers.
 
@@ -283,7 +283,7 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 | Document | For |
 |---|---|
-| [How money moves](https://clanprotocol.vercel.app/how-money-moves) | Anyone: where money goes, the fee, what the code guarantees, what the AI does |
+| [Docs](https://clanprotocol.vercel.app/docs) | Anyone: quickstart, guides, how amounts and fees work, what the code guarantees, contracts and API |
 | [Terms of use](https://clanprotocol.vercel.app/terms) · [Privacy notice](https://clanprotocol.vercel.app/privacy) | Anyone using the service |
 | [docs/architecture.md](docs/architecture.md) | Builders and reviewers: system, flows, trust boundaries, decisions |
 | [docs/api.md](docs/api.md) | Developers: the server routes, with examples |
@@ -303,7 +303,7 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 Built for [Monad Metropolis](https://monad.xyz/metropolis), Consumer Products & Payments track, by [Joseph-hackathon](https://github.com/Joseph-hackathon) and [mauyaa](https://github.com/mauyaa).
 
-**Contact:** news and questions on X at [@WeepProtocol](https://x.com/WeepProtocol). Bugs and security reports go through [GitHub issues](https://github.com/Joseph-hackathon/Weep-Protocol/issues), as described in [SECURITY.md](SECURITY.md).
+**Contact:** news and questions on X at [@clan_protocol](https://x.com/clan_protocol). Bugs and security reports go through [GitHub issues](https://github.com/Joseph-hackathon/Weep-Protocol/issues), as described in [SECURITY.md](SECURITY.md).
 
 ## AI tools
 

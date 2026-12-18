@@ -13,9 +13,9 @@ export default function DocSpy() {
     const mark = () => {
       // The last section whose top has passed the upper third of the screen
       const line = window.innerHeight / 3;
-      let current = sections[0];
-      for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s;
-      links.forEach((a, id) => (id === current.id ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
+      let current = sections[0].id;
+      for (const s of sections) if (s.getBoundingClientRect().top <= line) current = s.id;
+      links.forEach((a, id) => (id === current ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
     };
     mark();
     window.addEventListener("scroll", mark, { passive: true });

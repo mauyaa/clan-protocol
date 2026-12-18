@@ -5,13 +5,13 @@ import SiteFooter from "./SiteFooter";
 import DocSpy from "./DocSpy";
 
 /**
- * The three public documents (Terms, Privacy, How money moves): one open reading column (640px, 60–75ch).
+ * The two public documents (Terms, Privacy), with a way across to the docs: one open reading column (640px, 60–75ch).
  * The chooser's pill switch moves between them; the short version comes first; then numbered contents and every
  * section in full. On wide screens the contents become a side rail that stays in view and marks where you are.
  * The canonical text lives in these pages; the README links here.
  */
-export const DOC_UPDATED = "16 December 2026";
-export const DOC_VERSION = "1.5";
+export const DOC_UPDATED = "17 December 2026";
+export const DOC_VERSION = "2.0";
 export const REPO = "https://github.com/Joseph-hackathon/Weep-Protocol";
 /** Where people reach the team. One place, so it can be changed once. */
 export const CONTACT = `${REPO}/issues`;
@@ -19,7 +19,7 @@ export const CONTACT = `${REPO}/issues`;
 const DOCS = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
-  { href: "/how-money-moves", label: "Money" },
+  { href: "/docs", label: "Docs" },
 ] as const;
 
 type PartProps = { id: string; title: string; children: React.ReactNode };
@@ -36,12 +36,12 @@ type Props = {
   lead: string;
   /** The short version, shown first (a layered notice): a few plain statements, each with one line of detail */
   glance: { title: string; text: string }[];
-  /** Optional: shown between the heading and the short version (How money moves leads with what clan does) */
-  showcase?: React.ReactNode;
+  /** Optional: a drawing beside the heading (below it on narrow screens) */
+  art?: React.ReactNode;
   children: React.ReactNode;
 };
 
-export default function DocPage({ path, title, lead, glance, showcase, children }: Props) {
+export default function DocPage({ path, title, lead, glance, art, children }: Props) {
   const parts = Children.toArray(children).filter(isValidElement).map((c) => c.props as PartProps);
   return (
     <>
@@ -61,21 +61,22 @@ export default function DocPage({ path, title, lead, glance, showcase, children 
       <main className="site-main">
         <div className="page doc">
           <article className="doc-layout">
-            <header className="doc-head">
-              <nav className="side-switch doc-switch" aria-label="clan documents">
-                {DOCS.map((d) => (
-                  <Link key={d.href} href={d.href} className="side-option" aria-current={d.href === path ? "page" : undefined}>
-                    {d.href === path && <span className="side-thumb" aria-hidden />}
-                    <span className="side-label">{d.label}</span>
-                  </Link>
-                ))}
-              </nav>
-              <h1 className="doc-title">{title}</h1>
-              <p className="doc-date">Effective {DOC_UPDATED} · Version {DOC_VERSION}</p>
-              <p className="doc-lead">{lead}</p>
+            <header className="doc-head" id="doc-top">
+              <div className="doc-head-text">
+                <nav className="side-switch doc-switch" aria-label="clan documents">
+                  {DOCS.map((d) => (
+                    <Link key={d.href} href={d.href} className="side-option" aria-current={d.href === path ? "page" : undefined}>
+                      {d.href === path && <span className="side-thumb" aria-hidden />}
+                      <span className="side-label">{d.label}</span>
+                    </Link>
+                  ))}
+                </nav>
+                <h1 className="doc-title">{title}</h1>
+                <p className="doc-date">Effective {DOC_UPDATED} · Version {DOC_VERSION}</p>
+                <p className="doc-lead">{lead}</p>
+              </div>
+              {art}
             </header>
-
-            {showcase}
 
             <section className="doc-glance" aria-labelledby="doc-glance-label">
               <p id="doc-glance-label" className="doc-label">The short version</p>
