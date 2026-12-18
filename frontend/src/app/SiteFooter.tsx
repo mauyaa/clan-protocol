@@ -30,7 +30,7 @@ export default function SiteFooter({ chain }: { chain?: "bsc" } = {}) {
       <span className="footer-legal footer-legal-start" aria-hidden />
       {/* Only on the smallest phones, where the header has no room for them */}
       <SiteNav className="footer-site" />
-      <Integrations first={chain === "bsc" ? "bnb" : NET.id === "sepolia" ? "ethereum" : "monad"} />
+      <Integrations first={chain === "bsc" ? "bnb" : NET.id === "sepolia" ? "ethereum" : "monad"} only={chain === "bsc" ? ["bnb", "zama"] : undefined} />
       <nav className="footer-legal footer-legal-end" aria-label="clan elsewhere">
         {SOCIAL.filter((x) => x.href).map((x) => (
           <a key={x.label} href={x.href} target="_blank" rel="noreferrer" aria-label={`clan on ${x.label}`} className="footer-social">

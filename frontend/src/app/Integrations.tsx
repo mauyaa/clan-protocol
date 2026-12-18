@@ -63,9 +63,11 @@ const ITEMS: Item[] = [
 
 const EVERY_MS = 2200;
 
-export default function Integrations({ first }: { first: Platform }) {
+/** `only` limits the credit to what a page actually uses: the private payouts page names only BNB Chain and Zama. */
+export default function Integrations({ first, only }: { first: Platform; only?: Platform[] }) {
   const reduce = useReducedMotion();
-  const order = [...ITEMS.filter((i) => i.id === first), ...ITEMS.filter((i) => i.id !== first)];
+  const pool = only ? ITEMS.filter((i) => only.includes(i.id)) : ITEMS;
+  const order = [...pool.filter((i) => i.id === first), ...pool.filter((i) => i.id !== first)];
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   useEffect(() => {
