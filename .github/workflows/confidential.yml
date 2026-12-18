@@ -2,9 +2,9 @@ name: Private payouts
 
 on:
   push:
-    paths: ["confidential/**", "frontend/src/app/confidential/**", "frontend/src/app/allocate.ts", ".github/workflows/confidential.yml"]
+    paths: ["confidential/**", "frontend/src/app/confidential/**", "frontend/src/app/allocate.ts", "frontend/package-lock.json", ".github/workflows/confidential.yml"]
   pull_request:
-    paths: ["confidential/**", "frontend/src/app/confidential/**", "frontend/src/app/allocate.ts", ".github/workflows/confidential.yml"]
+    paths: ["confidential/**", "frontend/src/app/confidential/**", "frontend/src/app/allocate.ts", "frontend/package-lock.json", ".github/workflows/confidential.yml"]
 
 permissions:
   contents: read
@@ -24,9 +24,10 @@ jobs:
           cache: npm
           cache-dependency-path: confidential/package-lock.json
       - run: npm ci
-      - run: npx forge fmt --check
-      - run: npx forge build --sizes
-      - run: npx forge test -vv
+      # The project's own Foundry (@foundry-rs/forge), through its npm scripts
+      - run: npm run fmt:check
+      - run: npm run build -- --sizes
+      - run: npm test
 
   app:
     name: App (types, lint, unit tests)
