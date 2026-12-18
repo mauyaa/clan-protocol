@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -8,13 +8,17 @@ import { ArrowUp, ArrowUpRight, BadgeCheck, Check, ChevronLeft, Plus, Repeat, Tr
 import { requestConnect, useWallet } from "../wallet-bridge";
 import { AUSD, CENT, DECIMALS, EXPLORER, FAUCET, approveData, ausdAllowance, ausdBalance, feeDollars, feeOn, feeRate, mintData, monBalance, readFee, settlementToken, tokenBalance, transfersIn, waitForReceipt, type Fee, type Moved } from "../chain";
 import { NET } from "../network";
-import { AGENT_NAME, describeAsset, isEnsName, provenAccount, readAgent, resolveRecipient, type AgentProfile, type Recipient } from "../ens";
+import { AGENT_NAME, describeAsset, isEnsName, readAgent, resolveRecipient, type AgentProfile, type Recipient } from "../ens";
 import { FUND_TOKENS, NATIVE, QUOTE_TTL_MS, UNIVERSAL_ROUTER, buildSwap, checkApproval, getQuote, isPermit2Approval, type FundQuote, type FundToken } from "../uniswap";
 import { ensureGas, feeBudget } from "../gas";
 import { MAX_RECIPIENTS, PAY, payData } from "../pay";
 import { plan, sharesOf, type Mode, type Row } from "../allocate";
+import { quickRead } from "./quick-read";
 import { sendMessage } from "../send-message";
 import { friendly } from "../errors";
+import { assignProfiles } from "../profiles";
+import { Avatar, SwipeToConfirm, Toggle } from "../confidential/ui";
+import "../confidential/confidential.css";
 
 /**
  * Send (the individual's twin of the Merchant Portal): say who gets what in plain words, check the exact
@@ -38,7 +42,6 @@ type Phase = "idle" | "signin" | "gas" | "lookup" | "resolving" | "minting" | "q
 type Person = Row & { key: number };
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-const FACES = ["/hero/barista.jpg", "/hero/chefs.jpg", "/hero/bartender.jpg"];
 const ONE = BigInt(10) ** BigInt(DECIMALS);
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 const isWallet = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
@@ -64,8 +67,6 @@ const routeLabel = (route: string | undefined, from: string) => {
   return `${from} → ${NET.token.symbol} on ${via}${pools}`;
 };
 const cash = (u: bigint) => money(Number((u * BigInt(100)) / ONE));
-const pct = (n: number) => (n >= 99.95 ? "100%" : n < 0.05 ? "0%" : `${n < 10 ? n.toFixed(1).replace(/\.0$/, "") : Math.round(n)}%`);
-const initials = (n: string) => n.replace(/@.*/, "").trim().split(/[\s._-]+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
 const rejected = (e: unknown) => /reject|denied|cancel/i.test(String((e as { message?: string })?.message ?? e)) || (e as { code?: number })?.code === 4001;
 let nextKey = 1;
 const person = (r: Partial<Row> = {}): Person => ({ key: nextKey++, name: r.name ?? "", contact: r.contact ?? "", mode: r.mode ?? "equal", value: r.value ?? 0 });
@@ -76,7 +77,14 @@ const READ_ERRORS: Record<string, string> = {
   "too-long": "That's a lot of text. Keep it shorter, or add the people yourself.",
   empty: "Write who you're paying first.",
 };
-const MODES: { id: Mode; label: string }[] = [{ id: "equal", label: "Equal" }, { id: "percent", label: "%" }, { id: "fixed", label: "$" }];
+const MODES: { id: Mode; label: string; name: string }[] = [{ id: "equal", label: "Equal", name: "Equal share" }, { id: "percent", label: "%", name: "Percentage" }, { id: "fixed", label: "$", name: "Fixed amount" }];
+
+/** One tap writes one of these into the box. Names only: who they are (email, .eth or wallet) is asked for next. */
+const EXAMPLES = [
+  { label: "Split a dinner", text: "$60 to Sam, Ama and Kai. Sam gets half." },
+  { label: "Pay a team", text: "$300 to my team: Ama 50%, Kai 30%, Sam 20%." },
+  { label: "Same to everyone", text: "$25 each to Sam, Ama, Kai and Lee." },
+];
 
 export default function SendFlow() {
   const reduce = useReducedMotion();
@@ -108,7 +116,8 @@ export default function SendFlow() {
   // The token this WeepPay settles in, fixed at deployment: every payout and every swap must end in exactly it
   const [payToken, setPayToken] = useState<string | null>(null);
   useEffect(() => { settlementToken(PAY).then(setPayToken).catch(() => {}); }, []);
-  const [editing, setEditing] = useState<number | null>(null); // the contact being typed in shows in full
+  const [editing, setEditing] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null); // the row whose split is being changed // the contact being typed in shows in full
   // Resolve: each ENS name being paid, read live (its wallet and its ENSIP-31 payment preference)
   const [names, setNames] = useState<Record<string, Recipient | "loading" | "failed">>({});
   const [preferenceOk, setPreferenceOk] = useState<Record<string, boolean>>({});
@@ -130,7 +139,8 @@ export default function SendFlow() {
     const q = new URLSearchParams(window.location.search);
     const to = q.get("to")?.trim() ?? "";
     if (!isEmail(to) && !isWallet(to) && !isName(to)) return;
-    const name = (q.get("name") ?? "").trim().slice(0, 40) || (isEmail(to) ? to.split("@")[0] : isName(to) ? to.split(".")[0] : short(to));
+    // A bare wallet gets no made-up name: the address shows once, under an empty name they can fill in
+    const name = (q.get("name") ?? "").trim().slice(0, 40) || (isEmail(to) ? to.split("@")[0] : isName(to) ? to.split(".")[0] : "");
     const t = setTimeout(() => {
       setPeople([person({ name, contact: to })]);
       setStage("check");
@@ -139,7 +149,8 @@ export default function SendFlow() {
     return () => clearTimeout(t);
   }, []);
 
-  const rows = useMemo(() => people.map(({ name, contact, mode, value }) => ({ name: name.trim(), contact: contact.trim(), mode, value })), [people]);
+  // Someone paid by wallet alone is known by their short address, so a name is never required for them
+  const rows = useMemo(() => people.map(({ name, contact, mode, value }) => ({ name: name.trim() || (isWallet(contact.trim()) ? short(contact.trim()) : ""), contact: contact.trim(), mode, value })), [people]);
   const ensNames = useMemo(() => [...new Set(rows.map((r) => r.contact.toLowerCase()).filter(isName))], [rows]);
   useEffect(() => {
     const todo = ensNames.filter((n) => !names[n]);
@@ -194,15 +205,22 @@ export default function SendFlow() {
       el?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     }));
   };
-  const remove = (key: number) => setPeople((list) => list.filter((x) => x.key !== key));
+  // Down to one person, the split has no meaning: they get the whole total
+  const remove = (key: number) => setPeople((list) => { const left = list.filter((x) => x.key !== key); return left.length === 1 ? [{ ...left[0], mode: "equal", value: 0 }] : left; });
 
   const read = async () => {
     setReadError(null);
     setReading(true);
     try {
       const res = await fetch("/api/send/parse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-      const data = await res.json();
-      if (!res.ok) { setReadError(READ_ERRORS[data.error] ?? READ_ERRORS["ai-failed"]); return; }
+      const data = await res.json().catch(() => ({ error: "ai-failed" }));
+      if (!res.ok) {
+        // No sentence service here (or it failed): the common ways of writing it are read right here instead
+        const quick = data.error === "not-configured" || data.error === "ai-failed" ? quickRead(text) : null;
+        if (quick) { setPeople(quick.rows.map((r) => person(r))); setTotal(quick.total > 0 ? String(quick.total) : ""); setQuestions(quick.questions); setStage("check"); return; }
+        setReadError(data.error === "not-configured" ? "Write it like “$60 to Sam, Ama and Kai”, or add the people yourself." : READ_ERRORS[data.error] ?? READ_ERRORS["ai-failed"]);
+        return;
+      }
       setPeople((data.rows as Row[]).map((r) => person(r)));
       setTotal(data.total > 0 ? String(data.total) : "");
       setQuestions(data.questions ?? []);
@@ -445,6 +463,11 @@ export default function SendFlow() {
     issue ? (!rows.length ? "Add someone to pay" : p.issue?.startsWith("Enter how much") ? "Enter the total" : unnamed >= 0 && !p.issue ? "Name everyone" : unreachable >= 0 && !p.issue ? "Add their email or wallet" : "Fix the amounts") :
     !address ? `Sign in to send ${money(p.totalCents)}` :
     `Send ${money(p.totalCents)}`;
+  // Each person's portrait, as on the private page
+  const faceKey = (x: Person) => `row-${x.key}`; // one face per row, steady while you type
+  const faces = assignProfiles(people.map(faceKey));
+  // Ready and signed in: money moves on a deliberate swipe, as on the private page. Otherwise the button says what's missing.
+  const swipe = !!address && !fund && phase !== "pending" && (busy || ready);
   const count = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
   return (
@@ -453,13 +476,10 @@ export default function SendFlow() {
         {/* 1 · Say it */}
         {stage === "say" && (
           <motion.div key="say" className="pay-card" {...fade}>
+            <PageArt art="send" />
             <header className="pay-to">
-              <span className="pay-faces" aria-hidden>
-                {FACES.map((src) => <span key={src} className="pay-face"><Image src={src} alt="" fill sizes="32px" priority /></span>)}
-              </span>
               <span className="pay-to-text">
                 <span className="pay-to-name">Send</span>
-                <span className="pay-status"><span className="pay-live" aria-hidden />One payment, everyone at once</span>
               </span>
             </header>
             <h1 className="m-ask">Who are you paying?</h1>
@@ -474,6 +494,22 @@ export default function SendFlow() {
               </button>
             </div>
             {readError ? <p className="m-error" role="alert">{readError}</p> : <p className="m-quiet">{reading ? "Reading it…" : "You'll see every amount before anything is sent."}</p>}
+            {/* A blank box is a hard start: one tap writes a real example in, ready to change */}
+            {!text.trim() && !reading && (
+              <div className="m-try" role="group" aria-label="Try an example">
+                {EXAMPLES.map((x) => (
+                  <button key={x.label} type="button" className="m-try-chip" onClick={() => {
+                    setText(x.text);
+                    requestAnimationFrame(() => { const el = say.current; if (el) { el.focus(); el.setSelectionRange(x.text.length, x.text.length); } });
+                  }}>{x.label}</button>
+                ))}
+              </div>
+            )}
+            <ul className="m-promise" aria-label="How it works">
+              <li><Check size={13} strokeWidth={2.6} aria-hidden />Everyone paid at once</li>
+              <li><Check size={13} strokeWidth={2.6} aria-hidden />Exact to the cent</li>
+              <li><Check size={13} strokeWidth={2.6} aria-hidden />Nothing moves until you swipe</li>
+            </ul>
             <button type="button" className="m-text-btn i-byhand" onClick={byHand}>Or add people yourself</button>
           </motion.div>
         )}
@@ -481,13 +517,10 @@ export default function SendFlow() {
         {/* 2 · Check it: the exact payment, editable */}
         {stage === "check" && (
           <motion.div key="check" className="pay-card is-check" {...fade}>
-            <header className="pay-to">
+            <div className="c-back-row">
               <button type="button" className="m-back" onClick={() => setStage("say")} aria-label="Back" disabled={busy}><ChevronLeft size={18} /></button>
-              <span className="pay-to-text">
-                <span className="pay-to-name">Check it</span>
-                <span className="pay-status"><span className="pay-live" aria-hidden />{rows.length ? `${count(rows.length)}${p.totalCents ? ` · ${money(p.totalCents)}` : ""}` : "Nobody yet"}</span>
-              </span>
-            </header>
+              <span className="c-back-title">Check it</span>
+            </div>
             {NET.ens && AGENT_NAME && (
               <Link href="/agent" className="i-agent">
                 <span className="i-agent-label">Settled by</span> <b>{AGENT_NAME}</b>
@@ -505,26 +538,25 @@ export default function SendFlow() {
             )}
 
             <label className="i-total">
-              <span className="i-total-label">Total</span>
+              <span className="i-total-label">{rows.length > 1 ? `In total, for ${count(rows.length)}` : "In total"}</span>
               <span className={total.trim() ? "i-total-field" : "i-total-field is-empty"}>
                 <span aria-hidden>$</span>
-                <input ref={totalRef} inputMode="decimal" value={total} style={{ width: `${Math.max(4, (total || (p.totalCents ? (p.totalCents / 100).toFixed(2) : "0.00")).length) + 0.5}ch` }} placeholder={p.totalCents && !total ? (p.totalCents / 100).toFixed(2) : "0.00"} disabled={busy}
+                <input ref={totalRef} inputMode="decimal" value={total} style={{ width: `${Math.max(1, (total || (p.totalCents ? (p.totalCents / 100).toFixed(2) : "0.00")).length) + 0.15}ch` }} placeholder={p.totalCents && !total ? (p.totalCents / 100).toFixed(2) : "0.00"} disabled={busy}
                   onChange={(e) => setTotal(e.target.value.replace(/[^0-9.,]/g, ""))} aria-label="Total to send, in dollars" />
               </span>
             </label>
 
             <ul className="i-rows">
-              {people.length > 0 && <li className="i-head" aria-hidden><span>{count(people.length)}</span><span>Gets</span></li>}
               <AnimatePresence initial={false}>
                 {people.map((x, i) => {
                   const r = rows[i];
                   const bad = r.contact && !reachable(r.contact);
                   return (
                     <motion.li key={x.key} data-row={x.key} className="i-row" layout={reduce ? false : "position"} initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2, ease: EASE }}>
-                      <span className={x.name || x.contact ? "i-avatar" : "i-avatar is-empty"} aria-hidden>{x.name || x.contact ? initials(x.name || x.contact) : i + 1}</span>
+                      <span className="i-face"><Avatar address={faceKey(x)} profile={faces.get(faceKey(x))} size={40} ring={false} /></span>
                       <span className="i-who">
-                        <input className="i-name" value={x.name} placeholder="Name" maxLength={40} disabled={busy} aria-label={`Person ${i + 1} name`} onChange={(e) => edit(x.key, { name: e.target.value })} />
-                        <input className={`i-contact${bad || (!r.contact && r.name) ? " is-missing" : ""}`} placeholder={NET.ens ? "Email, name.eth or 0x…" : "Email or wallet 0x…"} disabled={busy} aria-label={`${x.name || `Person ${i + 1}`}: ${NET.ens ? "email, ENS name or wallet" : "email or wallet"}`}
+                        <input className="i-name" value={x.name} placeholder={isWallet(x.contact.trim()) ? "Add a name" : "Name"} maxLength={40} disabled={busy} aria-label={`Person ${i + 1} name`} onChange={(e) => edit(x.key, { name: e.target.value })} />
+                        <input className={`i-contact${bad || (!r.contact && r.name) ? " is-missing" : ""}`} placeholder={NET.ens ? "Email, .eth or 0x…" : "Email or 0x…"} disabled={busy} aria-label={`${x.name || `Person ${i + 1}`}: ${NET.ens ? "email, ENS name or wallet" : "email or wallet"}`}
                           value={editing !== x.key && isWallet(x.contact) ? short(x.contact.trim()) : x.contact} title={x.contact || undefined}
                           onFocus={() => setEditing(x.key)} onBlur={() => setEditing(null)}
                           inputMode="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => edit(x.key, { contact: e.target.value })} />
@@ -543,24 +575,23 @@ export default function SendFlow() {
                           );
                         })()}
                       </span>
-                      <span className="i-rule">
-                        <span className="i-modes" role="radiogroup" aria-label={`How ${x.name || "this person"}'s part is set`}>
-                          {MODES.map((m) => (
-                            <button key={m.id} type="button" role="radio" aria-checked={x.mode === m.id} className="i-mode" disabled={busy}
-                              onClick={() => edit(x.key, { mode: m.id, value: m.id === x.mode ? x.value : m.id === "equal" ? 0 : m.id === "percent" ? Math.round(shares[i] || 0) : (p.cents[i] || 0) / 100 })}>{m.label}</button>
-                          ))}
-                        </span>
-                        {x.mode !== "equal" && (
-                          <input className="i-value" inputMode="decimal" value={x.value ? String(x.value) : ""} placeholder={x.mode === "percent" ? "%" : "$"} disabled={busy}
-                            aria-label={x.mode === "percent" ? `${x.name}'s percent` : `${x.name}'s amount in dollars`}
-                            onChange={(e) => edit(x.key, { value: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} />
-                        )}
-                      </span>
-                      <span className="i-amount">
+                      <button type="button" className={`i-amount${open === x.key ? " is-open" : ""}`} aria-expanded={open === x.key} disabled={busy}
+                        aria-label={`${x.name || `Person ${i + 1}`} gets ${money(p.cents[i] > 0 ? p.cents[i] : 0)}. Change their part`} onClick={() => setOpen(open === x.key ? null : x.key)}>
                         <b className={p.cents[i] > 0 ? undefined : "is-empty"}>{money(p.cents[i] > 0 ? p.cents[i] : 0)}</b>
-                        <small>{p.cents[i] > 0 ? pct(shares[i]) : ""}{p.extraCents.includes(i) ? " · +1¢" : ""}</small>
-                      </span>
-                      <button type="button" className="m-remove" aria-label={`Remove ${x.name || `person ${i + 1}`}`} disabled={busy} onClick={() => remove(x.key)}><X size={14} /></button>
+                        {people.length > 1 && <small>{x.mode === "equal" ? "Equal" : x.mode === "percent" ? `${x.value || 0}%` : "Fixed"}{p.extraCents.includes(i) ? " · +1¢" : ""}</small>}
+                      </button>
+                      {open === x.key && (
+                        <span className="i-edit">
+                          {people.length > 1 && <Toggle label={`How ${x.name || "this person"}'s part is set`} value={x.mode} options={MODES}
+                            onChange={(m) => edit(x.key, { mode: m, value: m === x.mode ? x.value : m === "equal" ? 0 : m === "percent" ? Math.round(shares[i] || 0) : (p.cents[i] || 0) / 100 })} />}
+                          {people.length > 1 && x.mode !== "equal" && (
+                            <input className="i-value" inputMode="decimal" value={x.value ? String(x.value) : ""} placeholder={x.mode === "percent" ? "%" : "$"} disabled={busy} autoFocus
+                              aria-label={x.mode === "percent" ? `${x.name}'s percent` : `${x.name}'s amount in dollars`}
+                              onChange={(e) => edit(x.key, { value: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} />
+                          )}
+                          <button type="button" className="c-remove" disabled={busy} onClick={() => { remove(x.key); setOpen(null); }}><X size={15} aria-hidden /> Remove</button>
+                        </span>
+                      )}
                     </motion.li>
                   );
                 })}
@@ -568,31 +599,12 @@ export default function SendFlow() {
             </ul>
             {people.length < MAX_RECIPIENTS && <button type="button" className="m-text-btn m-add i-add" onClick={add} disabled={busy}><Plus size={14} aria-hidden /> Add someone</button>}
 
-            {!(issue && unfinished) && (
-            <div className={`i-bill${issue ? " is-off" : ""}`} role="status">
-              {issue ? (
-                <p className="i-bill-issue"><TriangleAlert size={14} aria-hidden /> <span>{issue}</span></p>
-              ) : (
-                <>
-                  <dl className="i-bill-lines">
-                    <div><dt>{rows.length === 1 ? `${rows[0].name || "They"} receives` : `${count(rows.length)} receive`}</dt><dd>{money(p.totalCents)}</dd></div>
-                    {fee
-                      ? <div><dt>clan fee <span className="i-bill-soft">{feeRate(fee)}, on top</span></dt><dd>{feeDollars(feeOn(BigInt(p.totalCents) * CENT, fee))}</dd></div>
-                      : <div><dt>clan fee <span className="i-bill-soft">on top</span></dt><dd className="i-bill-soft">reading…</dd></div>}
-                    <div className="is-total"><dt>You pay</dt><dd>{fee ? feeDollars(BigInt(p.totalCents) * CENT + feeOn(BigInt(p.totalCents) * CENT, fee)) : money(p.totalCents)}</dd></div>
-                  </dl>
-                  <p className="i-bill-note">
-                    <Check size={13} strokeWidth={2.5} aria-hidden />
-                    <span>
-                      Adds up to the cent. Everyone gets their full amount, in one payment.
-                      {p.extraCents.length ? ` ${p.extraCents.length === 1 ? "One person gets" : `${p.extraCents.length} people get`} 1¢ more so it's exact.` : ""}
-                      {fee && provenAccount(agent, fee.recipient) ? <> The fee goes to {AGENT_NAME}&apos;s proven account.</> : null}
-                    </span>
-                  </p>
-                </>
-              )}
-            </div>
-            )}
+            {!(issue && unfinished) && (issue ? <p className="c-issue" role="status">{issue}</p> : (
+              <div className="i-pay" role="status">
+                <div className="c-total"><span>You pay</span><b>{fee ? feeDollars(BigInt(p.totalCents) * CENT + feeOn(BigInt(p.totalCents) * CENT, fee)) : money(p.totalCents)}</b></div>
+                <p className="i-pay-note">{fee ? <>Includes clan&apos;s {feeRate(fee)} fee, {feeDollars(feeOn(BigInt(p.totalCents) * CENT, fee))}</> : "Reading clan's fee…"}</p>
+              </div>
+            ))}
 
             {fund && (
               <section className="i-fund" aria-label="Fund this payout through Uniswap">
@@ -632,6 +644,9 @@ export default function SendFlow() {
               </section>
             )}
 
+            {swipe ? (
+              <SwipeToConfirm label={`Swipe to send ${money(p.totalCents)}`} busy={busy} busyLabel={label} disabled={!ready && !busy} onConfirm={send} />
+            ) : (
             <button type="button" className={`pay-send${busy ? " is-busy" : ""}`} onClick={phase === "pending" ? checkPending : send} disabled={(!ready && phase !== "pending") || busy || Boolean(fund)} aria-busy={busy || undefined}>
               <span className="pay-send-progress" aria-hidden />
               <motion.span className="pay-send-fill" aria-hidden initial={false}
@@ -645,6 +660,7 @@ export default function SendFlow() {
                 </AnimatePresence>
               </span>
             </button>
+            )}
             {swapHash && !fund && (
               <p className="i-fund-landed" role="status"><Check size={14} strokeWidth={3} aria-hidden /> <span>Swap confirmed. The {NET.token.symbol} is in your wallet, ready for the payout. <a href={`${EXPLORER}/tx/${swapHash}`} target="_blank" rel="noreferrer">View the swap</a></span></p>
             )}
