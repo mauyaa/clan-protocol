@@ -133,7 +133,7 @@ The app: set `NEXT_PUBLIC_CONFIDENTIAL_PAY` in `frontend/.env.local` and run `np
 
 | | Address |
 |---|---|
-| WeepConfidentialPay | see [evidence/bsc-testnet-e2e.md](evidence/bsc-testnet-e2e.md) |
+| WeepConfidentialPay | [`0x521aBbdF46051848f3B0a9D9a0B960c02eb96d8A`](https://testnet.bscscan.com/address/0x521aBbdF46051848f3B0a9D9a0B960c02eb96d8A) · [source verified on Sourcify](https://repo.sourcify.dev/97/0x521aBbdF46051848f3B0a9D9a0B960c02eb96d8A) (exact match) · [deploy transaction](https://testnet.bscscan.com/tx/0x73da35904ded3bd39678c5319b0934b4571afb201d038d92414defa31996f178) |
 | cUSDC (Zama, ERC-7984 wrapper) | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 | USDCMock (underlying, open mint) | [`0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc`](https://testnet.bscscan.com/address/0xf468c93b4f9c5fc72698d0674b7c5c61ced124dc) |
 | Zama ACL | [`0x9Adac873Ae2f737AF011f0778305Cff0B220ac36`](https://testnet.bscscan.com/address/0x9Adac873Ae2f737AF011f0778305Cff0B220ac36) |
