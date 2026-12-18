@@ -129,10 +129,7 @@ export default function ConfidentialApp() {
         {!CONTRACT ? (
           <p className="m-quiet">Private pay is coming to this site soon.</p>
         ) : !account ? (
-          <>
-            <ConnectOne wallets={wallets} connecting={connecting} onConnect={connect} checking={!!wallets.length && !checked} />
-            <OnChain />
-          </>
+          <ConnectOne wallets={wallets} connecting={connecting} onConnect={connect} checking={!!wallets.length && !checked} />
         ) : !onBsc ? (
           <div className="c-connect">
             {/* Already connected (perhaps from another page): one press moves the same wallet to BNB Smart Chain */}
@@ -148,73 +145,6 @@ export default function ConfidentialApp() {
         {error && <p className="m-error" role="alert">{error}</p>}
       </div>
     </div>
-  );
-}
-
-/* ── On-chain now: two real payouts, readable by anyone, no wallet needed ───────── */
-
-/** The live run on BNB Smart Chain testnet (confidential/evidence/bsc-testnet-e2e.md): payout #0 paid everyone,
- *  payout #1 went over the payer's encrypted budget and paid nobody. Only that deployment has a published answer. */
-const LIVE_RUN = {
-  contract: "0x521abbdf46051848f3b0a9d9a0b960c02eb96d8a",
-  evidence: "https://github.com/mauyaa/clan-protocol/blob/main/confidential/evidence/bsc-testnet-e2e.md",
-  tx: { 0: "0xe6c8b75e9d58f06081422caa244d0975d972634cd77c78cb45e1a75c7f57f5da", 1: "0x6fab26b50c83c7379365e07e7c7121f6f576740dbc7bd0ef4bd4d58eab32c0f8" } as Record<number, string>,
-  outcome: { 0: "Paid everyone, $300 in total", 1: "Over budget, so it paid nobody" } as Record<number, string>,
-};
-
-/**
- * What a stranger sees of clan's private payouts, read straight from the chain: who was paid, when, and ciphertext.
- * The two payouts from the live run sit side by side: one paid, one was held. From here they look the same.
- */
-function OnChain() {
-  const [rows, setRows] = useState<{ p: Payout; handles: Hex[] }[] | null>(null);
-  const [answer, setAnswer] = useState(false);
-  const known = CONTRACT?.toLowerCase() === LIVE_RUN.contract;
-  useEffect(() => {
-    let live = true;
-    const ids = known ? [BigInt(0), BigInt(1)] : [];
-    Promise.all(ids.map(async (id) => ({ p: await readPayout(id), handles: await paidAll(id) })))
-      .then((r) => { if (live) setRows(r); }).catch(() => { if (live) setRows([]); });
-    return () => { live = false; };
-  }, [known]);
-  if (!known || (rows && !rows.length)) return null;
-  const when = (at: number) => new Date(at * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  return (
-    <section className="c-chain" aria-labelledby="c-chain-title">
-      <p className="c-chain-kicker">On-chain now · BNB testnet</p>
-      <h3 id="c-chain-title" className="c-chain-title">One paid everyone. One paid nobody.</h3>
-      <p className="c-chain-sub">This is everything the chain shows. Can you tell which is which?</p>
-      <div className="c-chain-list">
-        {(rows ?? [null, null]).map((r, i) => {
-          const faces = r ? assignProfiles(r.p.recipients) : null;
-          return (
-            <article key={i} className="c-chain-item" aria-busy={!r}>
-              <header>
-                <b>Payout #{i}</b>
-                <span>{r ? when(r.p.at) : "Reading…"}</span>
-                <a href={txUrl(LIVE_RUN.tx[i])} target="_blank" rel="noreferrer" className="c-link" aria-label={`Payout ${i} on BscScan`}>BscScan <ArrowUpRight size={12} aria-hidden /></a>
-              </header>
-              <ul>
-                {(r?.p.recipients ?? [null, null, null]).map((a, j) => (
-                  <li key={j}>
-                    {a ? <Avatar address={a} profile={faces?.get(a.toLowerCase())} size={24} ring={false} /> : <span className="c-chain-dot" />}
-                    <span className="c-handle">{a ? short(a) : "…"}</span>
-                    <code className="c-handle c-cipher">{r?.handles[j] ? `${r.handles[j].slice(0, 12)}…` : "…"}</code>
-                  </li>
-                ))}
-              </ul>
-              <p className="c-chain-total"><span>Total</span><code className="c-handle c-cipher">{r ? `${r.p.total.slice(0, 12)}…` : "…"}</code></p>
-              {answer && <p className={`c-chain-answer${i === 0 ? " is-paid" : ""}`}>{LIVE_RUN.outcome[i]}</p>}
-            </article>
-          );
-        })}
-      </div>
-      {answer ? (
-        <p className="c-chain-note">Only the payer could open these. We published the answer from our <a href={LIVE_RUN.evidence} target="_blank" rel="noreferrer">live run</a>; the chain never shows it.</p>
-      ) : (
-        <button type="button" className="m-text-btn" onClick={() => setAnswer(true)} disabled={!rows}>Which one paid?</button>
-      )}
-    </section>
   );
 }
 
