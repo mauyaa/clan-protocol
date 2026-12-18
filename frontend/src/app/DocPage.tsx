@@ -12,7 +12,7 @@ import DocSpy from "./DocSpy";
  */
 export const DOC_UPDATED = "17 December 2026";
 export const DOC_VERSION = "2.0";
-export const REPO = "https://github.com/Joseph-hackathon/Weep-Protocol";
+export const REPO = "https://github.com/mauyaa/clan-protocol";
 /** Where people reach the team. One place, so it can be changed once. */
 export const CONTACT = `${REPO}/issues`;
 

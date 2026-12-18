@@ -12,7 +12,7 @@ import { X_URL } from "../SiteFooter";
  * group from nav.ts, lists the sections under "On this page", and links the pages either side.
  */
 
-export const REPO = "https://github.com/Joseph-hackathon/Weep-Protocol";
+export const REPO = "https://github.com/mauyaa/clan-protocol";
 export const SRC = `${REPO}/blob/main`;
 export const SITE = "https://clanprotocol.vercel.app";
 export const UPDATED = "16 December 2026";

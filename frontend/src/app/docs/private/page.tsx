@@ -3,7 +3,7 @@ import { Callout, D, Doc, Out, S, Step, Steps, Table, meta } from "../ui";
 
 export const metadata = meta("private");
 
-const SRC_SOL = "https://github.com/Joseph-hackathon/Weep-Protocol/blob/main/confidential/src/WeepConfidentialPay.sol";
+const SRC_SOL = "https://github.com/mauyaa/clan-protocol/blob/main/confidential/src/WeepConfidentialPay.sol";
 
 export default function Page() {
   return (

@@ -194,8 +194,8 @@ The first prints WeepPay and WeepPools on Sepolia; the second registers the agen
 **You need** Node.js 22.18 or later, a [Privy](https://dashboard.privy.io) app, and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
-git clone https://github.com/Joseph-hackathon/Weep-Protocol.git
-cd Weep-Protocol/frontend
+git clone https://github.com/mauyaa/clan-protocol.git
+cd clan-protocol/frontend
 cp .env.example .env.local   # then fill in the values below
 npm install
 npm run dev                  # http://localhost:3000
@@ -303,7 +303,7 @@ Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 Built for [Monad Metropolis](https://monad.xyz/metropolis), Consumer Products & Payments track, by [Joseph-hackathon](https://github.com/Joseph-hackathon) and [mauyaa](https://github.com/mauyaa).
 
-**Contact:** news and questions on X at [@clan_protocol](https://x.com/clan_protocol). Bugs and security reports go through [GitHub issues](https://github.com/Joseph-hackathon/Weep-Protocol/issues), as described in [SECURITY.md](SECURITY.md).
+**Contact:** news and questions on X at [@clan_protocol](https://x.com/clan_protocol). Bugs and security reports go through [GitHub issues](https://github.com/mauyaa/clan-protocol/issues), as described in [SECURITY.md](SECURITY.md).
 
 ## AI tools
 

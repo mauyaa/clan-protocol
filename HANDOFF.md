@@ -32,7 +32,7 @@ Optional:
 
 | | |
 |---|---|
-| Site | https://weep-protocol.vercel.app (built from `main`) |
+| Site | https://clanprotocol.vercel.app (built from `main`) |
 | WeepPay | `0x9F24A86a2d35CC9c281Ee87F6A6204aE782BF5F5`: 0.3% fee on top, verified on MonadVision |
 | WeepPools | `0xea18adEb9bc624d068eb5ec51fAd66a8FB744996`: 0.5% fee on tips, verified |
 | TipPool template | `0x6823F868EB22510EE5d89bFF14D1BACea4256a06`: verified, locked |

@@ -189,7 +189,7 @@ Protections on the server routes:
 
 ## Data
 
-clan's server keeps zero data. Privy holds sign-in emails and their wallets. Monad holds payments and business teams (first names, wallets, groups). The browser keeps a few conveniences in local storage. The full inventory, purposes and retention are in the [Privacy notice](https://weep-protocol.vercel.app/privacy).
+clan's server keeps zero data. Privy holds sign-in emails and their wallets. Monad holds payments and business teams (first names, wallets, groups). The browser keeps a few conveniences in local storage. The full inventory, purposes and retention are in the [Privacy notice](https://clanprotocol.vercel.app/privacy).
 
 ## Decisions
 

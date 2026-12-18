@@ -26,7 +26,7 @@ function destination(raw: string): string | null {
   if (isEmail(s) || isWallet(s)) return `/send?to=${encodeURIComponent(s)}`;
   try {
     const u = new URL(s.includes("://") ? s : `https://${s}`);
-    const sameSite = u.origin === window.location.origin || /(^|\.)weep-protocol\.vercel\.app$/.test(u.hostname);
+    const sameSite = u.origin === window.location.origin || /(^|\.)(clanprotocol|weep-protocol)\.vercel\.app$/.test(u.hostname);
     if (sameSite && /^\/(customer|send|merchant|money|employee)(\/|$)/.test(u.pathname)) return u.pathname + u.search;
   } catch {}
   return null;

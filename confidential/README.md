@@ -4,7 +4,7 @@
 
 clan works out every share to the cent, encrypts each amount in the payer's browser with the [Zama Protocol](https://docs.zama.org), and pays everyone at once in confidential USDC on BNB Smart Chain. The contract checks the payer's treasury, budget and reserve without ever seeing a number. Each person can open only what they were paid; a named auditor can open the total and nothing else.
 
-[Open the app](https://weep-protocol.vercel.app/confidential) · [Privacy model](PRIVACY.md) · [Threat model](THREAT_MODEL.md) · [Live run with transactions](evidence/bsc-testnet-e2e.md) · [Contract](src/WeepConfidentialPay.sol)
+[Open the app](https://clanprotocol.vercel.app/confidential) · [Privacy model](PRIVACY.md) · [Threat model](THREAT_MODEL.md) · [Live run with transactions](evidence/bsc-testnet-e2e.md) · [Contract](src/WeepConfidentialPay.sol)
 
 Built for the BNB Chain Privacy Hackathon, Zama track (Confidential Onchain Finance).
 
@@ -17,7 +17,7 @@ A group payout on a public chain publishes what each person earns, permanently, 
 ## Judge path: 5 minutes
 
 1. **Watch it work with no setup.** [evidence/bsc-testnet-e2e.md](evidence/bsc-testnet-e2e.md) is a real run on BNB Smart Chain testnet. Every step links to its transaction, covering a valid payout, an over-budget payout that pays nobody, a refused replay, and three refused decryptions.
-2. **Try it.** Open [weep-protocol.vercel.app/confidential](https://weep-protocol.vercel.app/confidential) with MetaMask (or any browser wallet) and some [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet).
+2. **Try it.** Open [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) with MetaMask (or any browser wallet) and some [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet).
    - **Send:** *+ Add money* (type an amount, swipe; one gesture mints test dollars, wraps them into cUSDC and deposits them encrypted) → tap *+* to add each person, or paste a list → type how much → *Check it* → swipe to pay → *Show amounts*. *What everyone else sees* shows the same payment as the chain shows it: ciphertext.
    - **Received:** switch to a recipient wallet and press *Show my amounts*. Only your own opens.
 3. **Run the tests** (no wallet, about a minute):
