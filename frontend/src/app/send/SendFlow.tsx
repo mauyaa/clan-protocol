@@ -505,11 +505,6 @@ export default function SendFlow() {
                 ))}
               </div>
             )}
-            <ul className="m-promise" aria-label="How it works">
-              <li><Check size={13} strokeWidth={2.6} aria-hidden />Everyone paid at once</li>
-              <li><Check size={13} strokeWidth={2.6} aria-hidden />Exact to the cent</li>
-              <li><Check size={13} strokeWidth={2.6} aria-hidden />Nothing moves until you swipe</li>
-            </ul>
             <button type="button" className="m-text-btn i-byhand" onClick={byHand}>Or add people yourself</button>
           </motion.div>
         )}

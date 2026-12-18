@@ -2155,7 +2155,7 @@ a.pay-send { display: flex; align-items: center; justify-content: center; text-d
   .doc-contents a[aria-current] { color: var(--text-primary); background: rgba(250, 250, 250, .06); box-shadow: inset 2px 0 0 #c9e44a; }
 }
 
-/* Send, first screen: one-tap examples under the box, and three short promises, so a newcomer can start without typing */
+/* Send, first screen: one-tap examples under the box, so a newcomer can start without typing */
 .m-try { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: calc(-1 * var(--space-1)); }
 .m-try-chip {
   height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--pay-line); background: transparent;
@@ -2165,7 +2165,4 @@ a.pay-send { display: flex; align-items: center; justify-content: center; text-d
 .m-try-chip:hover { background: rgba(250, 250, 250, .05); border-color: rgba(250, 250, 250, .2); color: var(--text-primary); }
 .m-try-chip:active { background: rgba(162, 233, 128, .1); border-color: rgba(162, 233, 128, .4); }
 .m-try-chip:focus-visible { outline: 2px solid var(--pay-lime); outline-offset: 2px; }
-.m-promise { list-style: none; margin: 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--pay-line); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4); }
-.m-promise li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #a1a1aa; white-space: nowrap; }
-.m-promise svg { color: var(--pay-lime); }
 @media (prefers-reduced-motion: reduce) { .m-try-chip { transition: none; } }
