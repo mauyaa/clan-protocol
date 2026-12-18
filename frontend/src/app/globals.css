@@ -717,7 +717,9 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
   .ways-stage { max-width: 680px; margin-top: var(--space-8); }
   .ways-grid { grid-template-columns: 1fr 1fr; gap: var(--space-4); }
   .wt { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .wt-art { aspect-ratio: 16 / 10; }
+  /* Height from padding, not aspect-ratio: Safari gives an aspect-ratio grid item with only absolutely placed
+     content no height when the row stretches, and the drawing disappears. Padding works the same everywhere. */
+  .wt-art { height: 0; padding-top: 62.5%; align-self: start; }   /* 16:10 */
   .wt-body { padding: var(--space-4) var(--space-5) var(--space-5); }
 }
 @media (min-width: 1024px) {
@@ -728,7 +730,7 @@ html[data-settle] .integrations-item .integrations-invert { filter: invert(1); }
 @media (min-width: 1024px) and (max-height: 820px) {
   .ways { padding-block: var(--space-2); }
   .ways-stage { margin-top: var(--space-6); }
-  .wt-art { aspect-ratio: 16 / 8.5; }
+  .wt-art { padding-top: 53.125%; }                              /* 16:8.5 */
 }
 /* The narrowest phones: the drawing narrows, the words keep their room. */
 @media (max-width: 359px) { .wt { grid-template-columns: 104px minmax(0, 1fr); } .wt-body { padding-inline: var(--space-3); } }
