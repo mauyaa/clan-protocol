@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, ChevronRight, HandHeart, Lock, Users, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Kinetic from "./Kinetic";
-import { SIDES, WAYS, type Side, type WayIcon } from "./roles";
+import { SIDES, WAYS, type Side } from "./roles";
+import StartArt, { GROUND } from "./StartArt";
 import { Toggle } from "./confidential/ui";
 import "./confidential/confidential.css";
 
@@ -31,42 +32,45 @@ function onSideChange(cb: () => void) {
   window.addEventListener("storage", cb);
   return () => { window.removeEventListener("weep:side", cb); window.removeEventListener("storage", cb); };
 }
-function saveSide(s: Side) {
+export function saveSide(s: Side) {
   try { localStorage.setItem(SIDE_KEY, s); } catch {}
   window.dispatchEvent(new Event("weep:side"));
 }
 
-const ICONS: Record<WayIcon, typeof Lock> = { send: ArrowUpRight, money: Wallet, tip: HandHeart, private: Lock, team: Users };
+/** The side chosen here or on /product: one choice, remembered on this device. */
+export function useSide() {
+  return useSyncExternalStore(onSideChange, readSide, () => "individual" as Side);
+}
 
 function Ways() {
   const reduce = useReducedMotion();
-  const side = useSyncExternalStore(onSideChange, readSide, () => "individual" as Side);
+  const side = useSide();
   return (
     <div className="ways">
       <h1 className="ways-title"><Kinetic text="What would you like to do?" /></h1>
-      <div className="ways-switch rise" style={{ ["--d" as string]: "200ms" }}>
+      <div className="ways-switch rise" style={{ ["--d" as string]: "80ms" }}>
         <Toggle label="Who it's for" value={side} onChange={saveSide} options={SIDES} />
       </div>
-      <div className="pay-card ways-card rise" style={{ ["--d" as string]: "280ms" }}>
+      <div className="ways-stage rise" style={{ ["--d" as string]: "140ms" }}>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.ul key={side} className="ways-list"
-            initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -6 }}
-            transition={{ duration: reduce ? 0 : 0.2, ease: EASE }}>
-            {WAYS[side].map((w) => {
-              const Icon = ICONS[w.icon];
-              return (
-                <li key={w.href + w.title}>
-                  <Link href={w.href} className="way">
-                    <span className={`way-icon${w.icon === "private" ? " is-private" : ""}`} aria-hidden><Icon size={18} strokeWidth={1.8} /></span>
-                    <span className="way-text">
-                      <span className="way-title">{w.title}</span>
-                      <span className="way-line">{w.line}</span>
+          <motion.ul key={side} className="ways-grid"
+            initial={{ opacity: 0, y: reduce ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -8 }}
+            transition={{ duration: reduce ? 0 : 0.22, ease: EASE }}>
+            {WAYS[side].map((w) => (
+              <li key={w.href + w.title}>
+                <Link href={w.href} className="wt" style={{ ["--tint" as string]: GROUND[w.art] }}>
+                  <span className="wt-art"><StartArt art={w.art} id={`wt-${side}-${w.art}`} /></span>
+                  <span className="wt-body">
+                    <span className="wt-head">
+                      <span className="wt-title">{w.title}</span>
+                      {w.preview && <span className="wt-tag">Preview</span>}
+                      <ArrowRight className="wt-go" size={16} aria-hidden />
                     </span>
-                    <ChevronRight className="way-chevron" size={18} aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
+                    <span className="wt-line">{w.line}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </motion.ul>
         </AnimatePresence>
       </div>
