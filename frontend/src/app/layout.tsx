@@ -17,14 +17,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const DESCRIPTION = "Say who gets what. clan pays them all. Every amount can stay private, seen only by the person it's for.";
+const DESCRIPTION = "Built for shared earnings. Set the terms. Receive payments. Distribute automatically.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://clanprotocol.vercel.app"),
   title: "clan",
   description: DESCRIPTION,
-  openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: gratitude, onchain", description: DESCRIPTION },
-  twitter: { card: "summary_large_image", site: "@WeepProtocol", creator: "@WeepProtocol", title: "clan: gratitude, onchain", description: DESCRIPTION },
+  openGraph: { type: "website", url: "/", siteName: "clan", title: "clan: built for shared earnings", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", site: "@clan_protocol", creator: "@clan_protocol", title: "clan: built for shared earnings", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

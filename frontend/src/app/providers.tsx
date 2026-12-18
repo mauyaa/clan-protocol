@@ -1,7 +1,12 @@
 "use client";
 
 import { PrivyProvider } from "@privy-io/react-auth";
+import { bscTestnet } from "viem/chains";
 import { CHAIN } from "./network";
+
+// Private payouts run on BNB Smart Chain testnet. Where they are set up, sign-ins made here (email, a phone wallet)
+// may move there too, so browsers with no wallet extension (Safari) can use them.
+const CHAINS = process.env.NEXT_PUBLIC_CONFIDENTIAL_PAY ? [CHAIN, bscTestnet] : [CHAIN];
 
 /*
  * Privy only. It wraps the account dock (AccountArea), not the page, so no page waits for wallet code
@@ -16,7 +21,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         // clan's own sign-in window: email code, a passkey, or a wallet.
         loginMethods: ["email", "passkey", "wallet"],
         defaultChain: CHAIN,
-        supportedChains: [CHAIN],
+        supportedChains: CHAINS,
         appearance: {
           theme: "#0d0a18",
           accentColor: "#a2e980",

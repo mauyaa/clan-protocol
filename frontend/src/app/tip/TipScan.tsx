@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -16,7 +16,6 @@ import { ArrowRight, Camera } from "lucide-react";
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-const FACES = ["/hero/barista.jpg", "/hero/chefs.jpg", "/hero/bartender.jpg"];
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 const isWallet = (s: string) => /^0x[0-9a-fA-F]{40}$/.test(s.trim());
 const noop = () => () => {};
@@ -96,29 +95,23 @@ export default function TipScan() {
   return (
     <div className="pay">
       <motion.div className="pay-card" initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.3, ease: EASE }}>
+        {/* Before the camera opens: the same drawing as Tip's tile on /start, and one clear action (drawing first, as on every card) */}
+        {!scanning && <PageArt art="scan" />}
         <header className="pay-to">
-          <span className="pay-faces" aria-hidden>
-            {FACES.map((src) => <span key={src} className="pay-face"><Image src={src} alt="" fill sizes="32px" priority /></span>)}
-          </span>
           <span className="pay-to-text">
-            <h1 className="pay-to-name">Tip</h1>
-            <span className="pay-status"><span className="pay-live" aria-hidden />Scan their code to start</span>
+            <span className="pay-to-name">Tip</span>
           </span>
         </header>
+        <h1 className="m-ask">Who are you tipping?</h1>
 
-        <div className={`t-finder${scanning ? " is-live" : ""}`}>
+        <div className={`t-finder${scanning ? " is-live" : ""}`} hidden={!scanning}>
           <video ref={video} className="t-video" playsInline muted aria-hidden={!scanning} />
           <span className="t-corners" aria-hidden><i /><i /><i /><i /></span>
-          {!scanning && (
-            <span className="t-idle">
-              <Camera size={28} aria-hidden />
-              {canScan
-                ? <button type="button" className="btn-connect t-scan" onClick={scan}>Scan a code</button>
-                : <span className="t-hint">Point your phone&apos;s camera at their code. It opens their page here.</span>}
-            </span>
-          )}
           {scanning && <button type="button" className="t-stop" onClick={stop}>Stop</button>}
         </div>
+        {!scanning && (canScan
+          ? <button type="button" className="pay-send" onClick={scan}><span className="pay-send-label"><span><Camera size={18} aria-hidden className="t-cam" /> Scan their code</span></span></button>
+          : <p className="m-quiet">Point your phone&apos;s camera at their code. It opens their page here.</p>)}
         {error && <p className="m-error" role="alert">{error}</p>}
 
         <form className="t-paste" onSubmit={(e) => { e.preventDefault(); if (!go(link)) setBad(true); }}>

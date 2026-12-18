@@ -85,13 +85,12 @@ export default function Integrations({ first }: { first: Platform }) {
     >
       <span className="powered-by-text">Built with</span>
       <span className="integrations-slot">
-        <AnimatePresence mode="popLayout" initial={false}>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={item.id} className="integrations-item"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, filter: "blur(6px)" }}
-            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: [0, 0, 0.38, 0.9] } }}
+            exit={reduce ? { opacity: 0, transition: { duration: 0.12 } } : { opacity: 0, y: -6, transition: { duration: 0.14, ease: [0.2, 0, 1, 0.9] } }}
           >
             {item.mark}
             {item.word && <span className="powered-by-word">{item.word}</span>}

@@ -1,6 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
+import { Avatar } from "../confidential/ui";
+import "../confidential/confidential.css";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -52,10 +54,7 @@ export default function TipsHome() {
         {!address ? (
           <motion.div key="out" className="pay-card e-card" {...fade}>
             {/* A real moment, not an explainer: someone at work, a tip landing. */}
-            <div className="e-photo">
-              <Image src="/hero/bartender.jpg" alt="" fill sizes="(min-width: 600px) 400px, 100vw" priority />
-              <span className="e-photo-chip" aria-hidden><span className="pay-live" /><Arrivals /><span className="e-photo-when">just now</span></span>
-            </div>
+            <PageArt art="tips" />
             <h1 className="e-title">Your tips</h1>
             <p className="e-line">Sign in with the email your manager added. Your wallet is already there.</p>
             <button type="button" className="pay-send" onClick={requestConnect}>
@@ -64,13 +63,13 @@ export default function TipsHome() {
           </motion.div>
         ) : (
           <motion.div key="in" className={`pay-card e-card${latest ? " is-celebrating" : ""}`} {...fade}>
-            <header className="pay-to">
-              <span className="pay-faces" aria-hidden><span className="pay-face"><Image src="/hero/bartender.jpg" alt="" fill sizes="32px" priority /></span></span>
-              <span className="pay-to-text">
-                <span className="pay-to-name">Your tips</span>
-                <span className="pay-status"><span className="pay-live" aria-hidden />{wallet.via && wallet.via.includes("@") ? wallet.via : short(address)}</span>
-              </span>
-              <button type="button" className="pay-details-btn" onClick={copy}>{copied ? "Copied" : "Copy address"}</button>
+            {/* The private page's header: the screen's name, and your portrait, which copies your address */}
+            <header className="c-head">
+              <h1 className="c-head-word">Your tips</h1>
+              <button type="button" className="c-seal e-me" onClick={copy} data-tip={copied ? "Copied" : "Copy your address"}
+                aria-label={copied ? "Address copied" : `Copy your address, ${wallet.via && wallet.via.includes("@") ? wallet.via : short(address)}`}>
+                <Avatar address={address} size={36} ring={false} />
+              </button>
             </header>
 
             <div className={`pay-amount pay-amount-${size} e-amount`} aria-live="polite" aria-label={amount ? `Your tips: $${amount}` : "Loading your tips"}>
@@ -116,27 +115,6 @@ export default function TipsHome() {
         )}
       </AnimatePresence>
     </div>
-  );
-}
-
-/** The signed-out photo's chip: a tip lands every few seconds. */
-const SAMPLE = ["4.50", "12.00", "3.25", "8.00", "6.00"];
-function Arrivals() {
-  const reduce = useReducedMotion();
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    // One pass through the samples, then the chip rests on the last one
-    const id = setInterval(() => { if (!document.hidden) setN((x) => { if (x + 1 >= SAMPLE.length - 1) clearInterval(id); return Math.min(x + 1, SAMPLE.length - 1); }); }, 2800);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <span className="e-photo-amount">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.b key={n} initial={{ y: reduce ? 0 : "100%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: reduce ? 0 : "-100%", opacity: 0 }} transition={{ duration: reduce ? 0 : 0.32, ease: EASE }}>
-          +${SAMPLE[n]}
-        </motion.b>
-      </AnimatePresence>
-    </span>
   );
 }
 

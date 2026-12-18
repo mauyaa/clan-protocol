@@ -71,18 +71,23 @@ function useDollars(address?: string) {
  * Signed out: "Connect" opens clan's sign-in window (email code, Google, Apple, or a wallet).
  * Connected: the account button and panel. Wrong network: "Switch to Monad".
  */
-/** `openOnMount`: the visitor clicked Connect before this (lazy-loaded) button arrived, so open straight away. */
-export default function ConnectButton({ openOnMount = false }: { openOnMount?: boolean }) {
+/**
+ * `openOnMount`: the visitor clicked Connect before this (lazy-loaded) button arrived, so open straight away.
+ * `quiet`: only the sign-in window and the account behind it, with no header button and no "wrong network" notice. For
+ * private payouts, which run on another network and draw their own connect button.
+ */
+export default function ConnectButton({ openOnMount = false, quiet = false }: { openOnMount?: boolean; quiet?: boolean }) {
   const reduce = useReducedMotion();
   const { ready, authenticated, user, logout, getAccessToken } = usePrivy();
   const { wallets: privyWallets } = useWallets();
   const { account: direct } = useDirectWallets();
   const signedOut = useSignedOut();
   const [modalOpen, setModalOpen] = useState(openOnMount);
+  useEffect(() => { if (openOnMount) window.dispatchEvent(new Event("weep:connect-opened")); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
   const [toast, setToast] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
-  const userStarted = useRef(false);
+  const userStarted = useRef(openOnMount);
 
   // Connecting through Privy's window (phone QR / All wallets) is an active choice: clear the signed-out flag.
   const privyMethod = useRef<"all" | null>(null);
@@ -140,7 +145,7 @@ export default function ConnectButton({ openOnMount = false }: { openOnMount?: b
     };
     // Only an email wallet made by Privy can have its first fee covered (the server checks it is theirs).
     const token = !direct && privyWallet?.walletClientType === "privy" ? getAccessToken : null;
-    publishWallet({ address: address as `0x${string}`, onMonad: onRightNetwork, send, sign, signTyped, via: via ?? null, token });
+    publishWallet({ address: address as `0x${string}`, onMonad: onRightNetwork, send, sign, signTyped, via: via ?? null, token, provider });
     return () => publishWallet(null);
   }, [address, onRightNetwork, direct, privyWallet, via, getAccessToken]);
 
@@ -233,7 +238,7 @@ export default function ConnectButton({ openOnMount = false }: { openOnMount?: b
 
   return (
     <div className="header-action">
-      {!address ? (
+      {quiet ? null : !address ? (
         // Same label and width while busy; the spinner takes the label's place so nothing shifts.
         <button
           type="button"
@@ -269,7 +274,7 @@ export default function ConnectButton({ openOnMount = false }: { openOnMount?: b
 
       <div aria-live="polite" className="toast-anchor">
         <AnimatePresence>
-          {address && !onRightNetwork && (
+          {address && !onRightNetwork && !quiet && (
             <motion.div
               key="network"
               className="notice"

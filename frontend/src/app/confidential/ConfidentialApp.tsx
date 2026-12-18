@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, ChevronLeft, Eye, Lock, X } from "lucide-react";
 import type { Address, Hex } from "viem";
-import { connectDirect, connectPreferred, directProvider, preferredWallet, restoreAllowed, switchDirect, useDirectWallets, type WalletInfo } from "../wallet-store";
+import { connectDirect, connectPreferred, directProvider, preferredWallet, restoreAllowed, switchDirect, switchProvider, useDirectWallets, type Eip1193, type WalletInfo } from "../wallet-store";
+import { requestConnect, useWallet } from "../wallet-bridge";
 import { plan, type Row } from "../allocate";
 import { parsePayout } from "./parse";
 import {
@@ -39,8 +40,38 @@ function useFade() {
   return { initial: { opacity: 0, y: reduce ? 0 : 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: reduce ? 0 : -6 }, transition: { duration: reduce ? 0 : 0.24, ease: EASE } };
 }
 
+/**
+ * The wallet this page works with. A wallet extension connected here comes first. Otherwise the account signed in
+ * through clan's own window (email, passkey, or a phone wallet over WalletConnect), which is the only way in on
+ * browsers with no wallet extensions, Safari above all.
+ */
+type Linked = { address: string; chainId: number; provider: Eip1193; name: string };
+function useSignedIn(skip: boolean): Linked | null {
+  const { address: bridgeAddress, provider: bridgeProvider, via } = useWallet();
+  const [linked, setLinked] = useState<Linked | null>(null);
+  useEffect(() => {
+    if (skip || !bridgeAddress || !bridgeProvider) return;
+    let live = true;
+    let off = () => {};
+    const address = bridgeAddress;
+    const name = via && !via.includes("@") ? via : "your wallet";
+    bridgeProvider().then(async (provider) => {
+      const read = async () => Number(await provider.request({ method: "eth_chainId" }).catch(() => 0));
+      const set = (chainId: number) => live && setLinked({ address, chainId, provider, name });
+      set(await read());
+      const onChain = (id: unknown) => set(Number(id));
+      provider.on?.("chainChanged", onChain);
+      off = () => provider.removeListener?.("chainChanged", onChain);
+    }).catch(() => {});
+    return () => { live = false; off(); setLinked(null); };
+  }, [skip, bridgeAddress, bridgeProvider, via]);
+  return skip ? null : linked;
+}
+
 export default function ConfidentialApp() {
-  const { wallets, account } = useDirectWallets();
+  const { wallets, account: direct } = useDirectWallets();
+  const signedIn = useSignedIn(!!direct);
+  const account = direct ?? signedIn;
   const [opened, setOpened] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
@@ -51,24 +82,31 @@ export default function ConfidentialApp() {
 
   useEffect(() => {
     let live = true;
-    const provider = directProvider();
+    const provider = direct ? directProvider() : signedIn?.provider;
     if (!address || !onBsc || !provider) return;
     openSession(provider, address).then((s) => live && setOpened(s)).catch((e) => live && setError(plain(e)));
     return () => { live = false; };
-  }, [address, onBsc]);
+  }, [address, onBsc]); // eslint-disable-line react-hooks/exhaustive-deps -- the provider follows the address
 
   // Connected already, here or on another page: carry it in without asking again
   const [checked, setChecked] = useState(false);
   useEffect(() => {
-    if (account || !wallets.length) return;
+    if (direct || !wallets.length) return;
     let live = true;
     restoreAllowed().finally(() => live && setChecked(true));
     return () => { live = false; };
-  }, [account, wallets.length]);
+  }, [direct, wallets.length]);
 
   const connect = async (rdns?: string) => {
     setError(null); setConnecting(rdns ?? "preferred");
     try { await (rdns ? connectDirect(rdns, BSC) : connectPreferred(BSC)); } catch (e) { setError(plain(e)); } finally { setConnecting(null); }
+  };
+  const toBsc = async () => {
+    setError(null);
+    try {
+      if (direct) await switchDirect(BSC);
+      else if (signedIn) await switchProvider(signedIn.provider, signedIn.name, BSC);
+    } catch (e) { setError(plain(e)); }
   };
 
   return (
@@ -95,7 +133,7 @@ export default function ConfidentialApp() {
         ) : !onBsc ? (
           <div className="c-connect">
             {/* Already connected (perhaps from another page): one press moves the same wallet to BNB Smart Chain */}
-            <button type="button" className="pay-send c-connect-btn" onClick={() => switchDirect(BSC).catch((e) => setError(plain(e)))}>Continue on BNB Smart Chain</button>
+            <button type="button" className="pay-send c-connect-btn" onClick={toBsc}>Continue on BNB Smart Chain</button>
           </div>
         ) : !session ? (
           <p className="m-quiet c-center"><span className="m-spin" aria-hidden /> Getting ready…</p>
@@ -125,9 +163,12 @@ function ConnectOne({ wallets, connecting, onConnect, checking }: { wallets: Wal
   const rest = wallets.filter((w) => w.rdns !== preferred?.rdns);
   if (!wallets.length) {
     if (!waited) return <div className="c-connect" aria-busy="true"><span className="pay-send c-connect-btn is-waiting" aria-hidden /></div>;
+    // No wallet extension (Safari, most phones): clan's own window, with email, a passkey, or a phone wallet over WalletConnect
     return (
       <div className="c-connect">
-        <p className="m-quiet">No wallet in this browser. Open this page in your wallet app, or add a wallet like MetaMask, then come back.</p>
+        <button type="button" className="pay-send c-connect-btn" onClick={requestConnect}>
+          <span>Connect wallet</span>
+        </button>
       </div>
     );
   }
@@ -177,7 +218,7 @@ function Balance({ session, nonce, onAdd, onChanged }: { session: Session; nonce
       <div className="c-balance-row">
         <span className="c-balance-label">Private balance</span>
         {value !== null ? (
-          <motion.b key={String(value)} className="c-balance-value" initial={{ opacity: 0, filter: "blur(6px)" }} animate={{ opacity: 1, filter: "blur(0px)" }}>{usd(value)}</motion.b>
+          <motion.b key={String(value)} className="c-balance-value" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{usd(value)}</motion.b>
         ) : (
           <button type="button" className="c-reveal" onClick={open} disabled={busy} aria-label="Show balance">
             <span aria-hidden>••••</span> {busy ? <span className="m-spin" aria-hidden /> : <Eye size={15} aria-hidden />}

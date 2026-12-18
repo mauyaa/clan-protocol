@@ -1,6 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
+import { Avatar } from "../confidential/ui";
+import "../confidential/confidential.css";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -51,10 +53,7 @@ export default function MoneyHome() {
       <AnimatePresence mode="wait" initial={false}>
         {!address ? (
           <motion.div key="out" className="pay-card e-card" {...fade}>
-            <div className="e-photo">
-              <Image src="/hero/bartender.jpg" alt="" fill sizes="(min-width: 600px) 400px, 100vw" priority />
-              <span className="e-photo-chip" aria-hidden><span className="pay-live" /><b className="i-chip-amount">+$25.00</b><span className="e-photo-when">from Sam · just now</span></span>
-            </div>
+            <PageArt art="money" />
             <h1 className="e-title">My money</h1>
             <p className="e-line">Sign in with your email to see what&apos;s been sent to you, from whom, and when. If someone paid your email, it&apos;s already waiting.</p>
             <button type="button" className="pay-send" onClick={requestConnect}>
@@ -63,13 +62,13 @@ export default function MoneyHome() {
           </motion.div>
         ) : (
           <motion.div key="in" className="pay-card e-card" {...fade}>
-            <header className="pay-to">
-              <span className="pay-faces" aria-hidden><span className="pay-face"><Image src="/hero/bartender.jpg" alt="" fill sizes="32px" priority /></span></span>
-              <span className="pay-to-text">
-                <span className="pay-to-name">My money</span>
-                <span className="pay-status"><span className="pay-live" aria-hidden />{wallet.via && wallet.via.includes("@") ? wallet.via : short(address)}</span>
-              </span>
-              <button type="button" className="pay-details-btn" onClick={copy}>{copied ? "Copied" : "Copy address"}</button>
+            {/* The private page's header: the screen's name, and your portrait, which copies your address */}
+            <header className="c-head">
+              <h1 className="c-head-word">My money</h1>
+              <button type="button" className="c-seal e-me" onClick={copy} data-tip={copied ? "Copied" : "Copy your address"}
+                aria-label={copied ? "Address copied" : `Copy your address, ${wallet.via && wallet.via.includes("@") ? wallet.via : short(address)}`}>
+                <Avatar address={address} size={36} ring={false} />
+              </button>
             </header>
 
             <div className={`pay-amount pay-amount-${size} e-amount`} aria-live="polite" aria-label={amount ? `Your balance: $${amount}` : "Loading your balance"}>

@@ -13,6 +13,11 @@ import { friendly } from "./errors";
 
 type View = "start" | "code" | "wallet" | "passkey";
 
+/** Each wallet press is one attempt (there is only one sign-in window); see pickWallet. */
+let attempts = 0;
+const nextAttempt = () => ++attempts;
+const isCurrent = (n: number) => n === attempts;
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const enter = { duration: 0.24, ease: [0, 0, 0.38, 0.9] as const };   // motion-medium-2, entrance
 const exit = { duration: 0.15, ease: [0.2, 0, 1, 0.9] as const };     // motion-medium-1, exit
@@ -69,6 +74,7 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
   // Fresh first step each time it opens
   useEffect(() => {
     if (!open) return;
+    nextAttempt();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setView("start"); setError(null); setCode(""); setBusy(false); setPickedWallet(null); setMoreWallets(false);
     const m = readLastMethod();
@@ -162,17 +168,21 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
     setBusy(false);
   };
 
+  // Each press is one attempt; leaving the step (back, another wallet, closing) makes an attempt still waiting on the
+  // wallet stale, so its late answer can't close the window or show an error over a different choice.
   const pickWallet = async (w: WalletInfo) => {
+    const n = nextAttempt();
     setPickedWallet(w); setView("wallet"); setError(null); setBusy(true);
     try {
       await connectDirect(w.rdns, NETWORK_CHAIN);
       saveLastMethod({ type: "wallet", rdns: w.rdns, name: w.name });
-      onClose();
+      if (isCurrent(n)) onClose();
     } catch (e) {
-      setError(friendly(e, "Couldn't sign you in. Try again."));
+      if (isCurrent(n)) setError(friendly(e, "Couldn't sign you in. Try again."));
     }
-    setBusy(false);
+    if (isCurrent(n)) setBusy(false);
   };
+  const backToList = () => { nextAttempt(); setView("start"); setShowEmailForm(false); setError(null); setBusy(false); };
 
   // One list, in the chooser's style: the way you used last comes first, then the rest. No titles, no repeats.
   const lastWallet = last?.type === "wallet" ? wallets.find((w) => w.rdns === last.rdns) : undefined;
@@ -228,7 +238,7 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
             {/* Later steps only: back and what this step is. The list itself needs no heading; Esc or a press outside closes. */}
             <div className={startList ? "cm-sr" : "cm-titlebar"}>
               {!startList && (
-                <button type="button" className="cm-icon" aria-label="Back" onClick={() => { setView("start"); setShowEmailForm(false); setError(null); setBusy(false); }}>
+                <button type="button" className="cm-icon" aria-label="Back" onClick={backToList}>
                   <ArrowLeft size={20} strokeWidth={1.75} />
                 </button>
               )}
@@ -325,15 +335,14 @@ export default function ConnectModal({ open, onClose, onAllWallets }: Props) {
                 <div className="cm-wallet-wait">
                   {/* eslint-disable-next-line @next/next/no-img-element -- data: URI from the wallet */}
                   <img src={pickedWallet.icon} alt="" width={40} height={40} className="cm-wallet-hero" />
-                  <p className="cm-sub" role="status">Approve it there. If asked, allow {NET.label}.</p>
+                  {error ? <p className="cm-error" role="alert">{error}</p> : <p className="cm-sub" role="status">Approve it there. If asked, allow {NET.label}.</p>}
                   {busy && <Loader2 size={16} className="cm-spin cm-wait-spin" aria-hidden />}
                 </div>
-                {error && (
-                  <>
-                    <p className="cm-error" role="alert">{error}</p>
-                    <button type="button" data-autofocus className="cm-btn cm-btn-primary" onClick={() => pickWallet(pickedWallet)}>Try again</button>
-                  </>
-                )}
+                {error && <button type="button" data-autofocus className="cm-btn cm-btn-primary" onClick={() => pickWallet(pickedWallet)}>Try {pickedWallet.name} again</button>}
+                {/* Never stuck on one wallet: back to every way in, waiting or not */}
+                <button type="button" className="cm-btn cm-btn-secondary" onClick={backToList} data-autofocus={error ? undefined : true}>
+                  {error ? "Choose another way" : "Cancel"}
+                </button>
               </div>
             )}
           </motion.div>

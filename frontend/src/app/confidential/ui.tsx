@@ -54,9 +54,9 @@ export function PeoplePill({ people, onAdd, selected, onSelect, size = 56, done 
         <AnimatePresence initial={false}>
           {shown.map((p, i) => (
             <motion.li key={p.key} layout={reduce ? false : "position"} style={{ zIndex: i + 1 }}
-              initial={reduce ? false : { opacity: 0, scale: 0.6, filter: "blur(6px)" }}
-              animate={{ opacity: 1, scale: 1, filter: "blur(0px)", y: selected === p.key ? -4 : 0 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6, filter: "blur(6px)" }}
+              initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1, y: selected === p.key ? -4 : 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
               transition={{ ...SPRING, delay: done && !reduce ? 0.15 + i * 0.06 : 0 }}>
               {onSelect ? (
                 <button type="button" className="c-pill-person" aria-pressed={selected === p.key} onClick={() => onSelect(selected === p.key ? null : p.key)} title={p.name || p.address}>
@@ -85,12 +85,12 @@ export function PeoplePill({ people, onAdd, selected, onSelect, size = 56, done 
 
 /* ── Two-way switch ──────────────────────────────────────────────────────────── */
 
-export function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+export function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string; name?: string }[]; onChange: (v: T) => void; label: string }) {
   const reduce = useReducedMotion();
   return (
     <div className="c-toggle" role="tablist" aria-label={label}>
       {options.map((o, i) => (
-        <button key={o.id} type="button" role="tab" aria-selected={value === o.id} className="c-toggle-item" onClick={() => onChange(o.id)}
+        <button key={o.id} type="button" role="tab" aria-selected={value === o.id} aria-label={o.name ?? o.label} className="c-toggle-item" onClick={() => onChange(o.id)}
           onKeyDown={(e) => {
             if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
             const next = options[(i + (e.key === "ArrowRight" ? 1 : options.length - 1)) % options.length];
@@ -99,7 +99,7 @@ export function Toggle<T extends string>({ value, options, onChange, label }: { 
           }}
           tabIndex={value === o.id ? 0 : -1}>
           {value === o.id && <motion.span layoutId="c-toggle-thumb" className="c-toggle-thumb" transition={reduce ? { duration: 0 } : SPRING} aria-hidden />}
-          <span className="c-toggle-label">{o.label}<sup>{String(i + 1).padStart(2, "0")}</sup></span>
+          <span className="c-toggle-label">{o.label}<sup aria-hidden>{String(i + 1).padStart(2, "0")}</sup></span>
         </button>
       ))}
     </div>
@@ -120,9 +120,9 @@ export function AmountView({ value, sub, note }: { value: string; sub?: ReactNod
         <AnimatePresence initial={false} mode="popLayout">
           {chars.map((c, i) => (
             <motion.span key={`${i}-${c}`} layout={reduce ? false : "position"} className={!value ? "is-empty" : undefined}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, filter: "blur(10px)", scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)", scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10, filter: "blur(8px)" }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -10 }}
               transition={reduce ? { duration: 0.12 } : SOFT}>
               {c}
             </motion.span>

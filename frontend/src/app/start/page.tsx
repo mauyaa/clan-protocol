@@ -3,7 +3,7 @@ import { BrandLink } from "../Brand";
 import SiteFooter from "../SiteFooter";
 import Chooser from "../Hero";
 
-export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#05050d", viewportFit: "cover" };
 export const metadata: Metadata = { title: "Get started · clan" };
 
 /** "/start": every way in, on one card (Hero.tsx). The landing's Get started opens it. */

@@ -4,7 +4,7 @@ import SiteFooter from "../SiteFooter";
 import AgentProfileView from "./AgentProfile";
 
 export const metadata: Metadata = { title: "Settlement agent · clan" };
-export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#05050d", viewportFit: "cover" };
 
 /** The clan settlement agent's identity, read live from ENS: what it does, its registry entry, its accounts. */
 export default function Page() {

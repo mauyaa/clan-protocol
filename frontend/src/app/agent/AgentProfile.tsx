@@ -1,8 +1,11 @@
 "use client";
 
+import PageArt from "../PageArt";
+import { Avatar } from "../confidential/ui";
+import "../confidential/confidential.css";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, BadgeCheck, Search, TriangleAlert } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, TriangleAlert } from "lucide-react";
 import { AGENT_ID, AGENT_NAME, IDENTITY_REGISTRY, describeAsset, isEnsName, readAgent, type AgentProfile } from "../ens";
 import { PAY } from "../pay";
 import { readFee, type Fee } from "../chain";
@@ -54,80 +57,90 @@ export default function AgentProfileView() {
 
   if (!NET.ens) {
     return (
-      <div className="pay m-wide"><div className="pay-card"><h1 className="m-ask">Settlement agent</h1>
-        <p className="m-quiet">ENS identity runs on the Sepolia deployment of clan.</p></div></div>
+      <div className="pay m-wide">
+        <div className="pay-card e-card ag">
+          <PageArt art="agent" />
+          <h1 className="e-title">Settlement agent</h1>
+          <p className="e-line">Agent identity runs on the Ethereum Sepolia version of clan.</p>
+        </div>
+      </div>
     );
   }
 
   const isOwn = profile?.name === AGENT_NAME;
   const feeProven = Boolean(fee && profile?.accounts.some((a) => a.verified && a.address.toLowerCase() === fee.recipient));
+  const find = (q: string) => { const n = q.trim().toLowerCase(); if (isEnsName(n)) setName(n); else setError("Enter an ENS name ending in .eth"); };
 
   return (
     <div className="pay m-wide">
-      <div className="pay-card ag">
-        <header className="pay-to">
-          <span className="pay-to-text">
-            <span className="pay-to-name">Settlement agent</span>
-            <span className="pay-status"><span className="pay-live" aria-hidden />Read live from ENS on {NET.name}</span>
-          </span>
-        </header>
+      <div className="pay-card e-card ag">
+        <PageArt art="agent" />
+        <h1 className="e-title">Settlement agent</h1>
+        <p className="e-line">Check what an agent proves before it moves money. Every line is read from ENS.</p>
 
-        <form className="ag-search" onSubmit={(e) => { e.preventDefault(); const q = query.trim().toLowerCase(); if (isEnsName(q)) setName(q); else setError("Enter an ENS name ending in .eth"); }}>
-          <label className="sr-only" htmlFor="ag-q">ENS name</label>
-          <input id="ag-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="name.eth" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-          <button type="submit" aria-label="Look it up"><Search size={16} aria-hidden /></button>
+        <form className="t-paste" onSubmit={(e) => { e.preventDefault(); find(query); }}>
+          <label className="sr-only" htmlFor="ag-q">An agent&apos;s ENS name</label>
+          <input id="ag-q" className={`t-input${error ? " is-bad" : ""}`} value={query} placeholder="name.eth"
+            autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => { setQuery(e.target.value); setError(null); }} />
+          <button type="submit" className="m-send t-go" disabled={!query.trim()} aria-label="Look it up"><ArrowRight size={18} strokeWidth={2.5} aria-hidden /></button>
         </form>
-
-        {!name && <p className="m-quiet">Look up any ENS name above to see its agent identity.</p>}
-        {loading && <p className="m-quiet">Reading {name}…</p>}
         {error && <p className="m-error" role="alert">{error}</p>}
+
+        {loading && <p className="e-calm ag-wait" aria-live="polite">Reading {name}…</p>}
 
         {profile && !loading && (
           <>
-            <h1 className="ag-name">{profile.name}</h1>
-            <p className="ag-addr">{profile.address ? <a href={`${NET.explorer}/address/${profile.address}`} target="_blank" rel="noreferrer">{short(profile.address)} <ArrowUpRight size={12} aria-hidden /></a> : "No address set"}</p>
+            <div className="ag-who">
+              <Avatar address={profile.address ?? profile.name} size={48} ring={false} />
+              <span className="c-person">
+                <b>{profile.name}</b>
+                {profile.address
+                  ? <a href={`${NET.explorer}/address/${profile.address}`} target="_blank" rel="noreferrer">{short(profile.address)} <ArrowUpRight size={11} aria-hidden /></a>
+                  : <small>No address set</small>}
+              </span>
+            </div>
 
-            <section className="ag-block" aria-label="What it does">
-              <h2>What it does <small>agent-context · ENSIP-26</small></h2>
-              {profile.context ? <pre className="ag-context">{profile.context}</pre> : <p className="m-quiet">No agent-context record.</p>}
-              {profile.endpoints.length > 0 && (
-                <ul className="ag-list">
-                  {profile.endpoints.map((e) => <li key={e.protocol}><span>{e.protocol}</span>{safeLink(e.url) ? <a href={safeLink(e.url)!} target="_blank" rel="noopener noreferrer nofollow">{e.url}</a> : <em title="Only https links open from here">{e.url}</em>}</li>)}
-                </ul>
-              )}
-            </section>
+            <ul className="ag-rows">
+              <li>
+                <span className="ag-k">What it does</span>
+                {profile.context ? <pre className="ag-context">{profile.context}</pre> : <span className="ag-none">Not set</span>}
+                {profile.endpoints.length > 0 && (
+                  <ul className="ag-list">
+                    {profile.endpoints.map((e) => <li key={e.protocol}><span>{e.protocol}</span>{safeLink(e.url) ? <a href={safeLink(e.url)!} target="_blank" rel="noopener noreferrer nofollow">{e.url}</a> : <em title="Only https links open from here">{e.url}</em>}</li>)}
+                  </ul>
+                )}
+              </li>
+              <li>
+                <span className="ag-k">On-chain identity</span>
+                <span className="ag-line"><Mark ok={profile.registry.ok} /> {profile.registry.detail}</span>
+                {profile.registry.owner && <span className="ag-sub">Owned by <a href={`${NET.explorer}/address/${profile.registry.owner}`} target="_blank" rel="noreferrer">{short(profile.registry.owner)}</a> in the <a href={`${NET.explorer}/address/${IDENTITY_REGISTRY}`} target="_blank" rel="noreferrer">identity registry</a></span>}
+              </li>
+              <li>
+                <span className="ag-k">Accounts it controls</span>
+                {profile.accounts.length ? (
+                  <ul className="ag-list">
+                    {profile.accounts.map((a) => (
+                      <li key={a.address}>
+                        <Mark ok={a.verified} />
+                        <a href={`${NET.explorer}/address/${a.address}`} target="_blank" rel="noreferrer">{short(a.address)}</a>
+                        <em>{a.detail}{a.expiresAt && a.verified ? `, until ${when(a.expiresAt)}` : ""}</em>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <span className="ag-none">None listed</span>}
+                {isOwn && fee && <span className="ag-line"><Mark ok={feeProven} /> {feeProven ? "clan's fee goes to one of these accounts" : `clan's fee goes to ${short(fee.recipient)}, which this name doesn't prove`}</span>}
+              </li>
+              <li>
+                <span className="ag-k">Accepts</span>
+                {profile.preference?.length
+                  ? <ol className="ag-pref">{profile.preference.map((p, i) => <li key={i}>{describeAsset(p)}</li>)}</ol>
+                  : <span className="ag-none">Not set</span>}
+              </li>
+            </ul>
 
-            <section className="ag-block" aria-label="Registry">
-              <h2>On-chain identity <small>ERC-8004 · ENSIP-25</small></h2>
-              <p className="ag-line"><Mark ok={profile.registry.ok} /> {profile.registry.detail}</p>
-              {profile.registry.owner && <p className="ag-sub">Registry entry owned by <a href={`${NET.explorer}/address/${profile.registry.owner}`} target="_blank" rel="noreferrer">{short(profile.registry.owner)}</a> in <a href={`${NET.explorer}/address/${IDENTITY_REGISTRY}`} target="_blank" rel="noreferrer">IdentityRegistry</a></p>}
-              {profile.registry.key && <p className="ag-key">{profile.registry.key}</p>}
-            </section>
-
-            <section className="ag-block" aria-label="Accounts">
-              <h2>Accounts it controls <small>ENSIP-28</small></h2>
-              {profile.accounts.length ? (
-                <ul className="ag-list">
-                  {profile.accounts.map((a) => (
-                    <li key={a.address}>
-                      <span><Mark ok={a.verified} /></span>
-                      <a href={`${NET.explorer}/address/${a.address}`} target="_blank" rel="noreferrer">{short(a.address)}</a>
-                      <em>{a.detail}{a.expiresAt && a.verified ? `, until ${when(a.expiresAt)}` : ""}</em>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="m-quiet">No accounts listed for {NET.name}.</p>}
-              {isOwn && fee && <p className="ag-line"><Mark ok={feeProven} /> {feeProven ? "WeepPay's fee recipient is one of these proven accounts" : `WeepPay's fee recipient (${short(fee.recipient)}) isn't a proven account of this name`}</p>}
-            </section>
-
-            <section className="ag-block" aria-label="Payment preference">
-              <h2>Accepts <small>payment-preference · ENSIP-31</small></h2>
-              {profile.preference?.length ? (
-                <ol className="ag-pref">{profile.preference.map((p, i) => <li key={i}>{describeAsset(p)}</li>)}</ol>
-              ) : <p className="m-quiet">No payment preference set.</p>}
-            </section>
-
-            <Link href="/send" className="btn-connect pay-again">Settle a payout</Link>
+            <Link href="/send" className="pay-send">
+              <span className="pay-send-label"><span>Settle a payout</span></span>
+            </Link>
           </>
         )}
       </div>

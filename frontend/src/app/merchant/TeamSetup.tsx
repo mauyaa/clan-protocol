@@ -1,6 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
+import { assignProfiles } from "../profiles";
+import { Avatar } from "../confidential/ui";
+import "../confidential/confidential.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -47,10 +50,10 @@ const GROUP_INDEX: Record<Group, number> = { floor: 0, kitchen: 1, bar: 2 };
 const GROUP_KEYS: Group[] = ["floor", "kitchen", "bar"];
 const usd = (d: number) => `$${d.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const EASE = [0.2, 0.8, 0.2, 1] as const;
-const FACES = ["/hero/barista.jpg", "/hero/chefs.jpg", "/hero/bartender.jpg"];
 const NEXT_GROUP: Record<Group, Group> = { floor: "kitchen", kitchen: "bar", bar: "floor" };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+/** Each person's portrait, as on the private page (one face per person, never two the same) */
+const faceKey = (p: Person) => (p.email.trim() || p.wallet || p.name.trim() || "?").toLowerCase();
 const rejected = (e: unknown) => /reject|denied|cancel/i.test(String((e as { message?: string })?.message ?? e)) || (e as { code?: number })?.code === 4001;
 
 /** Team tips waiting in a pool; a pool can't change its team or split until they're paid out. Older pools: 0. */
@@ -90,7 +93,7 @@ export default function TeamSetup() {
   const [fromChain, setFromChain] = useState(false); // opened with a team already saved on Monad
   const [waiting, setWaiting] = useState<number | null>(null); // dollars in the pool, ready to pay out
   const [payout, setPayout] = useState<{ state: "idle" | "confirm" | "sending" | "done"; hash?: string; dollars?: number; error?: string }>({ state: "idle" });
-  const [attested, setAttested] = useState<Attestation | null>(null); // Chainlink CRE's signed read of this exact description
+  const [attested, setAttested] = useState<(Attestation & { by: string; text: string }) | null>(null); // Chainlink CRE's signed read of this exact description
 
   // Signed in: find this business's own pool. If it has one with a team, show it instead of an empty form.
   useEffect(() => {
@@ -124,21 +127,22 @@ export default function TeamSetup() {
 
   // Reviewing: has clan's Chainlink CRE workflow attested this exact description for this business's pool?
   useEffect(() => {
-    setAttested(null);
     if (stage !== "review" || !address || !POLICY_REGISTRY) return;
     let live = true;
     (async () => {
       const a = await readAttestation(poolAt ?? (await predictPool(address)));
-      if (live && a && a.descriptionHash === descriptionHash(text)) setAttested(a);
+      if (live) setAttested(a && a.descriptionHash === descriptionHash(text) ? { ...a, by: address, text } : null);
     })().catch(() => {});
     return () => { live = false; };
   }, [stage, address, poolAt, text]);
 
   const total = pool.foh + pool.boh + pool.bar;
   // Shown only while the review still matches what CRE attested; any edit makes it the business's own version.
-  const matchesCre = !!attested && attested.foh === pool.foh && attested.boh === pool.boh && attested.bar === pool.bar
-    && attested.names.length === people.length
-    && people.every((p, i) => p.name.trim() === attested.names[i] && GROUP_INDEX[p.group] === attested.groups[i]);
+  // Only the answer for what's on screen now counts (an older lookup for other words or another account doesn't)
+  const cre = stage === "review" && attested && attested.by === address && attested.text === text ? attested : null;
+  const matchesCre = !!cre && cre.foh === pool.foh && cre.boh === pool.boh && cre.bar === pool.bar
+    && cre.names.length === people.length
+    && people.every((p, i) => p.name.trim() === cre.names[i] && GROUP_INDEX[p.group] === cre.groups[i]);
   const emailsOk = people.every((p) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) && p.name.trim());
   // Customers tip a person by name, so two people can't share one.
   const namesOk = new Set(people.map((p) => p.name.trim().toLowerCase())).size === people.length;
@@ -254,20 +258,13 @@ export default function TeamSetup() {
 
   const fade = { initial: { opacity: 0, y: reduce ? 0 : 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: reduce ? 0 : -8 }, transition: { duration: reduce ? 0 : 0.26, ease: EASE } };
 
-  const header = (title: string, status: string, back?: () => void) => (
-    <header className="pay-to">
-      {back ? (
-        <button type="button" className="m-back" onClick={back} aria-label="Back" disabled={running}><ChevronLeft size={18} /></button>
-      ) : (
-        <span className="pay-faces" aria-hidden>
-          {FACES.map((src) => <span key={src} className="pay-face"><Image src={src} alt="" fill sizes="32px" priority /></span>)}
-        </span>
-      )}
-      <span className="pay-to-text">
-        <span className="pay-to-name">{title}</span>
-        <span className="pay-status"><span className="pay-live" aria-hidden />{status}</span>
-      </span>
-    </header>
+  const faces = assignProfiles(people.map(faceKey));
+  // As on the private page: a back arrow and the step's name, nothing more
+  const header = (title: string, back?: () => void) => (
+    <div className="c-back-row">
+      {back && <button type="button" className="m-back" onClick={back} aria-label="Back" disabled={running}><ChevronLeft size={18} /></button>}
+      <span className="c-back-title">{title}</span>
+    </div>
   );
 
   return (
@@ -276,7 +273,8 @@ export default function TeamSetup() {
         {/* 1 · Describe: one message, like briefing a new manager */}
         {stage === "describe" && (
           <motion.div key="describe" className="pay-card" {...fade}>
-            {header("Your team", "Set up in one message")}
+            <PageArt art="team" />
+            {header("Your team")}
             <h1 className="m-ask">Who works with you, and how should tips be shared?</h1>
             <div className={`m-composer${reading ? " is-busy" : ""}`}>
               <label className="sr-only" htmlFor="m-text">Your team and tip rule</label>
@@ -297,14 +295,14 @@ export default function TeamSetup() {
         {/* 2 · Review */}
         {stage === "review" && (
           <motion.div key="review" className="pay-card" {...fade}>
-            {header("Your team", `${people.length} ${people.length === 1 ? "person" : "people"}`, () => setStage("describe"))}
+            {header("Your team", () => setStage("describe"))}
 
             {notes.length > 0 && <p className="m-note">{notes.join(" ")}</p>}
 
             <ul className="m-people">
               {people.map((p, i) => (
                 <li key={i} className="m-person">
-                  <span className={`m-avatar m-avatar-${p.group}`} aria-hidden>{initials(p.name) || "?"}</span>
+                  <Avatar address={faceKey(p)} profile={faces.get(faceKey(p))} size={32} ring={false} />
                   <span className="m-person-text">
                     <span className="m-person-name">{p.name}</span>
                     <span className={p.email ? "m-person-email" : "m-person-email is-missing"}>{p.email || "Needs an email"}</span>
@@ -348,7 +346,7 @@ export default function TeamSetup() {
             <p className="m-quiet">Tips to a named person go 100% to them.</p>
             {matchesCre && (
               <a className="m-cre" href={`${EXPLORER}/address/${POLICY_REGISTRY}`} target="_blank" rel="noreferrer">
-                Read by Chainlink CRE · attested on Monad <ArrowUpRight size={12} aria-hidden />
+                Read by Chainlink CRE · attested on {NET.name} <ArrowUpRight size={12} aria-hidden />
               </a>
             )}
           </motion.div>
@@ -357,7 +355,7 @@ export default function TeamSetup() {
         {/* 3 · Save */}
         {stage === "save" && (
           <motion.div key="save" className="pay-card" {...fade}>
-            {header("Saving your team", running ? "Confirm in your wallet when asked" : `${people.length} ${people.length === 1 ? "person" : "people"} · ${pool.foh}/${pool.boh}/${pool.bar}`, () => setStage("review"))}
+            {header("Saving your team", () => setStage("review"))}
 
             <ul className="m-progress">
               <Step state={steps.wallets} title={`Wallets for ${people.length} ${people.length === 1 ? "person" : "people"}`}
@@ -369,7 +367,7 @@ export default function TeamSetup() {
             {steps.wallets === "done" && (
               <ul className="m-wallets">
                 {people.map((p, i) => (
-                  <li key={i}><span className={`m-avatar m-avatar-${p.group}`} aria-hidden>{initials(p.name)}</span><span className="m-person-name">{p.name}</span><span className="m-wallet">{p.wallet ? short(p.wallet) : "—"}</span></li>
+                  <li key={i}><Avatar address={faceKey(p)} profile={faces.get(faceKey(p))} size={32} ring={false} /><span className="m-person-name">{p.name}</span><span className="m-wallet">{p.wallet ? short(p.wallet) : "—"}</span></li>
                 ))}
               </ul>
             )}
@@ -402,7 +400,7 @@ export default function TeamSetup() {
             <ul className="m-wallets">
               {people.map((p, i) => (
                 <li key={i}>
-                  <span className={`m-avatar m-avatar-${p.group}`} aria-hidden>{initials(p.name)}</span>
+                  <Avatar address={faceKey(p)} profile={faces.get(faceKey(p))} size={32} ring={false} />
                   <span className="m-person-name">{p.name}</span>
                   {p.wallet && <a className="m-wallet" href={`${EXPLORER}/address/${p.wallet}`} target="_blank" rel="noreferrer">{short(p.wallet)} <ArrowUpRight size={12} aria-hidden /></a>}
                 </li>
@@ -412,7 +410,7 @@ export default function TeamSetup() {
             {poolAt && (
               <section className="m-payout" aria-label="Pay out the pool">
                 <div className="m-payout-head">
-                  <span className="m-payout-label"><span className="pay-live" aria-hidden />Waiting in the pool</span>
+                  <span className="m-payout-label">Waiting in the pool</span>
                   <span className="m-payout-amount">{waiting === null ? "…" : usd(waiting)}</span>
                 </div>
                 {payout.state === "done" ? (

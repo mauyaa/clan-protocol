@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Eip1193 } from "./wallet-store";
 
 /**
  * A tiny bridge between pages and the lazily loaded wallet stack (AccountDock → ConnectButton).
@@ -24,9 +25,12 @@ export type WalletState = {
   via: string | null;
   /** For email sign-ins: the Privy session token, which lets clan cover their first network fee. */
   token: (() => Promise<string | null>) | null;
+  /** The account's wallet itself (an extension, a phone wallet through WalletConnect, or the email wallet), for pages
+   *  that talk to another network on their own: private payouts uses it in browsers with no wallet extension (Safari). */
+  provider: (() => Promise<Eip1193>) | null;
 };
 
-const EMPTY: WalletState = { address: null, onMonad: false, send: null, sign: null, signTyped: null, via: null, token: null };
+const EMPTY: WalletState = { address: null, onMonad: false, send: null, sign: null, signTyped: null, via: null, token: null, provider: null };
 let state: WalletState = EMPTY;
 const listeners = new Set<() => void>();
 

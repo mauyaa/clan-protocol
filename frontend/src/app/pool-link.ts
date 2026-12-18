@@ -5,7 +5,7 @@ import { isWeepPool } from "./chain";
 /**
  * Which business a customer is tipping. A table code or tip link carries the business's pool (?pool=0x…);
  * the last one used is remembered on this device, so /customer opens on it again. A pool is only used once
- * Monad confirms it's a real clan pool.
+ * the chain confirms it's a real clan pool.
  */
 const KEY = "weep.pool";
 const isAddress = (s: string | null): s is string => !!s && /^0x[0-9a-fA-F]{40}$/.test(s);
@@ -13,7 +13,7 @@ const isAddress = (s: string | null): s is string => !!s && /^0x[0-9a-fA-F]{40}$
 export const poolLink = (pool: string) => `/customer?pool=${pool.toLowerCase()}`;
 
 /**
- * The pool to open, confirmed on Monad: "none" when there's no code or saved pool yet, "bad" when the link
+ * The pool to open, confirmed on-chain: "none" when there's no code or saved pool yet, "bad" when the link
  * points at something that isn't a clan pool.
  */
 export async function resolvePool(): Promise<string | "none" | "bad"> {

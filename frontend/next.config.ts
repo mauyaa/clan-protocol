@@ -7,6 +7,11 @@ if (process.env.VERCEL_ENV === "production") {
   if (missing.length) throw new Error(`Set ${missing.join(" and ")} in Vercel before deploying (see HANDOFF.md).`);
 }
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // The old single docs page now lives in /docs; its sections map to their own pages.
+  async redirects() {
+    return [{ source: "/how-money-moves", destination: "/docs", permanent: true }];
+  },
+};
 
 export default nextConfig;

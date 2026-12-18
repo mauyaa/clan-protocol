@@ -1,6 +1,9 @@
 "use client";
 
-import Image from "next/image";
+import PageArt from "../PageArt";
+import { assignProfiles } from "../profiles";
+import { Avatar } from "../confidential/ui";
+import "../confidential/confidential.css";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -30,11 +33,12 @@ type Policy = { foh: number; boh: number; bar: number };
 type Phase = "idle" | "gas" | "minting" | "approve" | "confirm" | "sending" | "done";
 type Payout = { state: "idle" | "busy" | "done"; hash?: string; error?: string };
 const GROUPS = [
-  { key: "foh", label: "Floor", photo: "/hero/barista.jpg" }, // front of house
-  { key: "boh", label: "Kitchen", photo: "/hero/chefs.jpg" },
-  { key: "bar", label: "Bar", photo: "/hero/bartender.jpg" },
+  { key: "foh", label: "Floor" }, // front of house
+  { key: "boh", label: "Kitchen" },
+  { key: "bar", label: "Bar" },
 ] as const;
-const PHOTO = [GROUPS[0].photo, GROUPS[1].photo, GROUPS[2].photo]; // a person's face follows their group
+/** Each person on the team has their own portrait, as on the private page */
+const faceKey = (name: string) => name.trim().toLowerCase();
 const QUICK = [1, 2, 5];
 const TEST_DOLLARS = 100;
 const EASE = [0.2, 0.8, 0.2, 1] as const;
@@ -84,6 +88,8 @@ export default function TipFlow() {
   // Tip the team, or one person by name. People are read from the pool on Monad (saved by the venue on the
   // Merchant page); a pool without a saved team only offers the team, so a tip never goes somewhere unsaid.
   const [team, setTeam] = useState<Member[]>([]);
+  const groupFaces = assignProfiles(GROUPS.map((g) => `group-${g.key}`));
+  const faces = assignProfiles(team.map((m) => faceKey(m.name)));
   const [picked, setPicked] = useState<string>("pool"); // "pool" or a person's name
   const person = team.find((m) => m.name === picked) ?? null;
   const target = person ? person.name : "pool";
@@ -315,10 +321,13 @@ export default function TipFlow() {
   if (noPool) {
     return (
       <div className="pay">
-        <div className="pay-card pay-done">
-          <h1 className="pay-done-amount">Scan the table code</h1>
-          <p className="pay-done-sub">Every venue on clan has its own tip code. Scan or paste it to tip the team or anyone by name.</p>
-          <Link href="/tip" className="pay-again m-link">Scan or paste a code</Link>
+        <div className="pay-card e-card">
+          <PageArt art="table" />
+          <h1 className="e-title">Scan the table code</h1>
+          <p className="e-line">Every venue on clan has its own tip code. Scan or paste it to tip the team or anyone by name.</p>
+          <Link href="/tip" className="pay-send">
+            <span className="pay-send-label"><span>Scan or paste a code</span></span>
+          </Link>
           <Link href="/merchant" className="m-text-btn">Run a venue? Set up your team</Link>
         </div>
       </div>
@@ -334,17 +343,16 @@ export default function TipFlow() {
             <header className="pay-to">
               <span className="pay-faces" aria-hidden>
                 {person ? (
-                  <span className="pay-face"><Image src={PHOTO[person.group]} alt="" fill sizes="32px" priority /></span>
+                  <Avatar address={faceKey(person.name)} profile={faces.get(faceKey(person.name))} size={32} ring={false} />
+                ) : team.length ? (
+                  team.slice(0, 3).map((m) => <Avatar key={m.name} address={faceKey(m.name)} profile={faces.get(faceKey(m.name))} size={32} ring={false} />)
                 ) : (
-                  GROUPS.map((g) => <span key={g.key} className="pay-face"><Image src={g.photo} alt="" fill sizes="32px" priority /></span>)
+                  GROUPS.map((g) => <Avatar key={g.key} address={`group-${g.key}`} profile={groupFaces.get(`group-${g.key}`)} size={32} ring={false} />)
                 )}
               </span>
-              <span className="pay-to-text">
-                <span className="pay-to-name">{person ? person.name : "Team tip pool"}</span>
-                <span className="pay-status">
-                  <span className="pay-live" aria-hidden />
-                  {person ? `${GROUPS[person.group].label} · gets all of it` : pool === null ? "Reading the pool…" : `${usd(pool, true)} waiting to be shared`}
-                </span>
+              <span className="c-person">
+                <b>{person ? person.name : "Team tip pool"}</b>
+                <small>{person ? `${GROUPS[person.group].label}, gets all of it` : pool === null ? "Reading the pool…" : `${usd(pool, true)} waiting to be shared`}</small>
               </span>
               {!person && (
                 <button type="button" className="pay-details-btn" aria-expanded={details} aria-controls="pay-details" onClick={() => setDetails((d) => !d)}>
@@ -357,7 +365,7 @@ export default function TipFlow() {
                 <button type="button" role="radio" aria-checked={!person} className="pay-person" disabled={busy} onClick={(e) => { setPicked("pool"); e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduce ? "auto" : "smooth" }); }}>Everyone</button>
                 {team.map((m) => (
                   <button key={m.name} type="button" role="radio" aria-checked={person?.name === m.name} className="pay-person" disabled={busy} onClick={(e) => { setPicked(m.name); setDetails(false); e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduce ? "auto" : "smooth" }); }}>
-                    <span className="pay-person-face" aria-hidden><Image src={PHOTO[m.group]} alt="" fill sizes="26px" /></span>{m.name}
+                    <Avatar address={faceKey(m.name)} profile={faces.get(faceKey(m.name))} size={26} ring={false} />{m.name}
                   </button>
                 ))}
               </div>
@@ -502,7 +510,7 @@ export default function TipFlow() {
               <ul className="pay-done-split">
                 {GROUPS.filter((g) => !split || split[g.key] > 0).map((g, i) => (
                   <motion.li key={g.key} initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.35, delay: reduce ? 0 : 0.55 + i * 0.08, ease: EASE }}>
-                    <span className="pay-done-photo"><Image src={g.photo} alt="" fill sizes="48px" /></span>
+                    <Avatar address={`group-${g.key}`} profile={groupFaces.get(`group-${g.key}`)} size={48} ring={false} />
                     <span className="pay-done-share">+{usd(share(g.key, tx!.dollars), true)}</span>
                     <span className="pay-done-label">{g.label}</span>
                   </motion.li>
@@ -511,7 +519,7 @@ export default function TipFlow() {
             ) : (
               <ul className="pay-done-split">
                 <motion.li initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.35, delay: reduce ? 0 : 0.55, ease: EASE }}>
-                  <span className="pay-done-photo"><Image src={PHOTO[team.find((m) => m.name === tx!.target)?.group ?? 0]} alt="" fill sizes="48px" /></span>
+                  <Avatar address={faceKey(tx!.target)} profile={faces.get(faceKey(tx!.target))} size={48} ring={false} />
                   <span className="pay-done-share">+{usd(tx!.dollars, true)}</span>
                   <span className="pay-done-label">{tx!.target}</span>
                 </motion.li>

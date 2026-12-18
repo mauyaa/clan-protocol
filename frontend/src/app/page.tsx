@@ -4,7 +4,7 @@ import SiteFooter from "./SiteFooter";
 import Landing from "./Landing";
 
 // Phone browser bars take the page's colour, and the background runs under the notch.
-export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#05050d", viewportFit: "cover" };
 
 export default function Home() {
   return (

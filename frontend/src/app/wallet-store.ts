@@ -85,19 +85,34 @@ export async function connectDirect(rdns: string, target?: ChainSpec): Promise<D
   return account!;
 }
 
+/**
+ * A wallet's open request, per wallet. Closing clan's window doesn't close the wallet's own, so a second press would
+ * hit "a request is already open" (MetaMask's -32002); instead it waits on the request still showing in the wallet.
+ */
+const pending = new Map<string, Promise<unknown>>();
+function requestAccounts(d: Detail) {
+  let p = pending.get(d.info.rdns);
+  if (!p) {
+    p = d.provider.request({ method: "eth_requestAccounts" }).finally(() => pending.delete(d.info.rdns));
+    pending.set(d.info.rdns, p);
+  }
+  return p;
+}
+
 async function connectOnly(rdns: string): Promise<DirectAccount> {
   const d = wallets.find((w) => w.info.rdns === rdns);
   if (!d) throw new Error("That wallet is no longer available. Reload the page and try again.");
   try {
-    const accts = (await d.provider.request({ method: "eth_requestAccounts" })) as string[];
+    const accts = (await requestAccounts(d)) as string[];
+    if (!accts?.length) throw { code: 4001 };
     const chain = Number(await d.provider.request({ method: "eth_chainId" }));
     bind(d, accts[0], chain);
     safeSet(LAST_KEY, rdns);
     return account!;
   } catch (e) {
     const code = (e as { code?: number })?.code;
-    if (code === 4001) throw new Error("You declined the request in your wallet. Try again when you're ready.");
-    if (code === -32002) throw new Error(`${d.info.name} already has a request open. Check the wallet window.`);
+    if (code === 4001) throw new Error(`Cancelled in ${d.info.name}.`);
+    if (code === -32002) throw new Error(`${d.info.name} already has a request open. Open ${d.info.name} from your browser's toolbar to finish it.`);
     throw new Error(`Couldn't connect to ${d.info.name}. Unlock it and try again.`);
   }
 }

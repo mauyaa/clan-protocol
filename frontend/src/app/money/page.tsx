@@ -4,7 +4,7 @@ import SiteFooter from "../SiteFooter";
 import MoneyHome from "./MoneyHome";
 
 export const metadata: Metadata = { title: "My money · clan" };
-export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#05050d", viewportFit: "cover" };
 
 /** My money: everything you have received, from whom and when, and your own link to get paid. */
 export default function Page() {
