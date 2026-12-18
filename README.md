@@ -35,9 +35,9 @@ Addresses, head count and timing stay public by design: clan is confidential, no
 
 1. **Read the live run.** [bsc-testnet-e2e.md](confidential/evidence/bsc-testnet-e2e.md): a valid payout, an over-budget payout that pays nobody, a refused replay, and refused decryptions for a co-recipient, the auditor and an outsider. Every step is a transaction on BNB Smart Chain testnet. 7 of 7 checks passed.
 2. **Try it.** Open [clanprotocol.vercel.app/confidential](https://clanprotocol.vercel.app/confidential) with any browser wallet and a little [testnet tBNB](https://www.bnbchain.org/en/testnet-faucet). Add money, write who you're paying, check it, swipe to pay, then open a recipient's own amount from their wallet.
-3. **Run the tests.**
+3. **Run the 18 tests** (no wallet needed).
    ```bash
-   cd confidential && npm ci && npm test   # 18 tests, no wallet needed
+   cd confidential && npm ci && npm test
    ```
 
 ## Deployment
@@ -52,12 +52,11 @@ One contract, no owner, no admin. Design, coprocessor budget and threat model: [
 ## How it works
 
 ```mermaid
-flowchart LR
-  W["Payer's words"] -->|"read on the device"| R["Rows and amounts"]
-  R -->|"encrypted in the browser<br/>with a proof bound to the wallet"| T["One transaction"]
-  T --> C["WeepConfidentialPay<br/>checks it without reading it"]
-  C -->|"encrypted cUSDC"| P["Each person"]
-  P -->|"their own signature"| O["Opens only their own amount"]
+flowchart TD
+  W["Maya writes who she's paying<br/>(read on her device)"] --> E["Each amount encrypted in her browser<br/>(Zama, proof bound to her wallet)"]
+  E --> C["One transaction to WeepConfidentialPay<br/>checked without being read"]
+  C --> P["Each person receives encrypted cUSDC"]
+  P --> O["They open their own amount<br/>with their own signature"]
 ```
 
 - **Nothing in plain text leaves the browser.** The private page reads amounts with fixed rules on the device; no amount reaches a server or a model.
