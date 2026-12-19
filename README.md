@@ -63,6 +63,19 @@ flowchart TD
 - **All or nothing, invisibly.** A held payout still sends an encrypted zero to every row, so it costs and looks the same as a paid one.
 - **Least privilege.** Each encrypted value is shared only with the wallets that must open it (`FHE.allow`), and opening it takes that wallet's own signature.
 
+## Built for the Zama track
+
+**Zama — Confidential Onchain Finance**, on BNB Smart Chain testnet. A payout has to be checked without anyone reading it, which needs computation on encrypted data. That is what FHE does, and why each piece below is load-bearing.
+
+| Zama piece | What it does in clan |
+|---|---|
+| Zama SDK | Encrypts each amount in the browser with a proof bound to the payer's wallet, and opens amounts with the viewer's own signature |
+| `euint64`, `FHE.fromExternal` | Amounts, totals, treasury, budget and reserve stay encrypted on-chain; inputs replayed from another wallet are refused |
+| `FHE.sum`, `FHE.le`, `FHE.gt`, `FHE.and` | Add the rows and check the cap, treasury, budget and reserve without decrypting |
+| `FHE.select` | All or nothing: if a check fails, every row becomes an encrypted zero, so a held payout looks like a paid one |
+| `FHE.allow` and Zama key management | Who can open what: the payer, each recipient (their own row), a named auditor (the total) |
+| cUSDC (ERC-7984, OpenZeppelin Confidential Contracts) | The confidential dollar the payout moves, from Zama's token registry |
+
 ## The rest of clan
 
 The same app also handles public group payments and team tips, live on testnet:
